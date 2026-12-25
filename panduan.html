@@ -681,6 +681,12 @@
 
       .faq-group details {
         display: block;
+        break-inside: avoid;
+      }
+
+      .faq-group details::details-content {
+        display: block !important;
+        content-visibility: visible !important;
       }
     }
   </style>
@@ -1232,8 +1238,40 @@
       });
     }
 
-    // 3. Cetak Panduan ke PDF
+    // 3. Cetak Panduan ke PDF (Otomatis buka seluruh item FAQ saat print & pulihkan sesudahnya)
+    let savedFaqState = null;
+
+    function expandFaqForPrint() {
+      if (savedFaqState) return;
+      const items = [...document.querySelectorAll('.faq-group details')];
+      savedFaqState = items.map((el) => ({
+        el,
+        wasOpen: el.open,
+        groupName: el.getAttribute('name')
+      }));
+      // Lepas atribut name sementara agar exclusive-accordion tidak menutup item lain
+      items.forEach((el) => {
+        el.removeAttribute('name');
+        el.open = true;
+      });
+    }
+
+    function restoreFaqAfterPrint() {
+      if (!savedFaqState) return;
+      savedFaqState.forEach(({ el, wasOpen }) => {
+        el.open = wasOpen;
+      });
+      savedFaqState.forEach(({ el, groupName }) => {
+        if (groupName) el.setAttribute('name', groupName);
+      });
+      savedFaqState = null;
+    }
+
+    window.addEventListener('beforeprint', expandFaqForPrint);
+    window.addEventListener('afterprint', restoreFaqAfterPrint);
+
     document.getElementById('btn-print-guide').addEventListener('click', () => {
+      expandFaqForPrint();
       window.print();
     });
 
