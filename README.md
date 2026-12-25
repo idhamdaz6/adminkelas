@@ -7,6 +7,9 @@ Aplikasi web statis (HTML5, CSS3, Vanilla JS) untuk **GitHub Pages** yang terint
 ```text
 adminkelas/
 ├── index.html        # Halaman utama SPA (siap di-host di GitHub Pages)
+├── panduan.html      # Halaman tutorial lengkap bergambar + tombol salin Code.gs 1-klik
+├── assets/
+│   └── tutorial/     # Screenshot tampilan aplikasi untuk halaman panduan
 ├── css/
 │   └── styles.css    # Styling responsif Desktop/HP + Print CSS A4/F4 resmi
 ├── js/

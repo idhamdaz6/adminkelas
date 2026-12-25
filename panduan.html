@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panduan Setup &amp; Penggunaan — AdminKelas</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-block-start: 84px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    a {
+      color: var(--primary);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: 0.88em;
+      background: #f1f5f9;
+      border: 1px solid var(--border-light);
+      padding: 0.12rem 0.38rem;
+      border-radius: 5px;
+    }
+
+    /* ==================== TOPBAR ==================== */
+    .doc-topbar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-block-end: 1px solid var(--border-light);
+      padding: 0.7rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .brand-title strong {
+      display: block;
+      font-size: 1rem;
+      line-height: 1.2;
+    }
+
+    .brand-title span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-inline-size: 24px;
+      min-block-size: 38px;
+      padding: 0.45rem 0.95rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn:focus-visible, summary:focus-visible, pre:focus-visible, .toc-link:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: var(--surface-alt); }
+
+    /* ==================== LAYOUT ==================== */
+    .doc-layout {
+      max-inline-size: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 1.75rem;
+      align-items: start;
+    }
+
+    .toc-sidebar {
+      position: sticky;
+      inset-block-start: 82px;
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      max-block-size: calc(100dvh - 104px);
+      overflow-y: auto;
+    }
+
+    .toc-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 0 0 0.6rem;
+      padding-inline: 0.5rem;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .toc-link {
+      display: block;
+      padding: 0.45rem 0.6rem;
+      border-radius: 7px;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.87rem;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    .toc-link:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .toc-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .doc-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .hero-card, .chapter-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 1.65rem 1.85rem;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      border-color: #bfdbfe;
+    }
+
+    .hero-card h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.65rem;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    .hero-lead {
+      margin: 0 0 1rem;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid #bfdbfe;
+      color: var(--primary);
+    }
+
+    .chapter-badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      margin-block-end: 0.45rem;
+    }
+
+    .chapter-card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.32rem;
+      line-height: 1.3;
+    }
+
+    .chapter-card h3 {
+      margin: 1.4rem 0 0.5rem;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .chapter-card p {
+      margin: 0 0 0.75rem;
+    }
+
+    .step-list {
+      margin: 0.5rem 0 1rem;
+      padding-inline-start: 1.3rem;
+    }
+
+    .step-list li {
+      margin-block-end: 0.45rem;
+    }
+
+    /* ==================== CALLOUTS ==================== */
+    .callout {
+      padding: 0.85rem 1rem;
+      border-radius: 9px;
+      margin-block: 0.85rem;
+      font-size: 0.92rem;
+    }
+
+    .callout strong {
+      display: block;
+      margin-block-end: 0.2rem;
+    }
+
+    .callout-info {
+      background: var(--primary-soft);
+      border-inline-start: 4px solid var(--primary);
+    }
+
+    .callout-warn {
+      background: var(--warn-bg);
+      border-inline-start: 4px solid var(--warn);
+      color: #78350f;
+    }
+
+    .callout-ok {
+      background: var(--success-bg);
+      border-inline-start: 4px solid var(--success);
+      color: #14532d;
+    }
+
+    /* ==================== FIGURES & SCREENSHOTS ==================== */
+    figure.shot {
+      margin: 1rem 0 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface-alt);
+    }
+
+    figure.shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figure.shot figcaption {
+      padding: 0.6rem 0.9rem;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-block-start: 1px solid var(--border-light);
+    }
+
+    /* ==================== GOOGLE UI MOCKUPS ==================== */
+    .ui-mockup {
+      margin: 1rem 0 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      font-size: 0.88rem;
+    }
+
+    .ui-window-bar {
+      background: #f1f5f9;
+      border-block-end: 1px solid var(--border-light);
+      padding: 0.45rem 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .win-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      display: inline-block;
+    }
+
+    .ui-body {
+      padding: 1rem 1.15rem;
+    }
+
+    .gsheet-menubar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.85rem;
+      padding: 0.45rem 0.65rem;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .gsheet-menu-active {
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      position: relative;
+    }
+
+    .gsheet-dropdown {
+      margin-block-start: 0.35rem;
+      margin-inline-start: 11rem;
+      width: min(100%, 250px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      padding: 0.35rem 0;
+    }
+
+    .gsheet-dd-item {
+      padding: 0.4rem 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gsheet-dd-highlight {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+      border-inline-start: 3px solid var(--primary);
+    }
+
+    .step-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .gas-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      margin-block-end: 0.65rem;
+    }
+
+    .gas-btn-deploy {
+      background: #1a73e8;
+      color: #fff;
+      font-weight: 700;
+      padding: 0.35rem 0.85rem;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .mock-dialog {
+      max-inline-size: 520px;
+      margin: 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      background: #fff;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .mock-field {
+      margin-block-end: 0.7rem;
+    }
+
+    .mock-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-block-end: 0.2rem;
+    }
+
+    .mock-box {
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .mock-box-highlight {
+      border: 2px solid #dc2626;
+      background: #fef2f2;
+    }
+
+    /* ==================== COPY CODE BLOCK ==================== */
+    .code-panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+      color: #e2e8f0;
+      margin-block: 0.85rem 1.1rem;
+    }
+
+    .code-panel-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      background: #1e293b;
+      border-block-end: 1px solid #334155;
+    }
+
+    .code-panel-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .copy-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-inline-size: 24px;
+      min-block-size: 36px;
+      padding: 0.4rem 0.85rem;
+      border-radius: 7px;
+      border: 1px solid #60a5fa;
+      background: #2563eb;
+      color: #fff;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .copy-btn[data-copied] {
+      background: #15803d;
+      border-color: #4ade80;
+    }
+
+    .copy-btn[data-failed] {
+      background: #b91c1c;
+      border-color: #fca5a5;
+    }
+
+    .copy-tip {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #86efac;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .copy-btn[data-copied] + .copy-tip,
+    .copy-btn[data-failed] + .copy-tip {
+      opacity: 1;
+    }
+
+    .copy-btn[data-failed] + .copy-tip {
+      color: #fca5a5;
+    }
+
+    .code-details summary {
+      cursor: pointer;
+      padding: 0.55rem 1rem;
+      font-size: 0.84rem;
+      color: #93c5fd;
+      background: #0f172a;
+      border-block-end: 1px solid #1e293b;
+      font-weight: 600;
+    }
+
+    .code-panel pre {
+      margin: 0;
+      padding: 1rem;
+      max-block-size: 340px;
+      overflow: auto;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .code-panel pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      color: #e2e8f0;
+    }
+
+    /* ==================== FAQ ACCORDION ==================== */
+    .faq-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .faq-group details {
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      background: var(--surface-alt);
+      padding: 0.75rem 1rem;
+    }
+
+    .faq-group summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .faq-group details[open] summary {
+      margin-block-end: 0.5rem;
+      color: var(--primary);
+    }
+
+    /* ==================== RESPONSIVE & PRINT ==================== */
+    @media (max-width: 960px) {
+      .doc-layout {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+      }
+
+      .toc-sidebar {
+        position: static;
+        max-block-size: none;
+      }
+
+      .gsheet-dropdown {
+        margin-inline-start: 0;
+      }
+
+      .hero-card, .chapter-card {
+        padding: 1.25rem;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+        font-size: 10.5pt;
+      }
+
+      .doc-topbar, .toc-sidebar, .code-panel {
+        display: none !important;
+      }
+
+      .doc-layout {
+        display: block;
+        padding: 0;
+        max-inline-size: 100%;
+      }
+
+      .hero-card, .chapter-card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        margin-block-end: 14pt;
+        break-inside: avoid-page;
+      }
+
+      figure.shot, .ui-mockup {
+        break-inside: avoid;
+      }
+
+      .faq-group details {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="brand-row">
+      <span class="brand-badge" aria-hidden="true">AK</span>
+      <div class="brand-title">
+        <strong>Panduan Lengkap AdminKelas</strong>
+        <span>Tutorial Setup Database Google Sheets &amp; Penggunaan Harian</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btn-print-guide" class="btn btn-secondary">Cetak / Simpan PDF</button>
+      <a href="index.html" class="btn btn-primary">Buka Aplikasi AdminKelas →</a>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="toc-sidebar">
+      <nav aria-label="Daftar Isi Panduan">
+        <p class="toc-heading">Daftar Isi</p>
+        <ul class="toc-list">
+          <li><a href="#pengantar" class="toc-link active">0. Konsep &amp; Multi-Guru</a></li>
+          <li><a href="#bab-1" class="toc-link">1. Setup Google Sheets &amp; Apps Script</a></li>
+          <li><a href="#bab-2" class="toc-link">2. Login Pertama &amp; Keamanan PIN</a></li>
+          <li><a href="#bab-3" class="toc-link">3. Identitas Sekolah, Bobot &amp; KKM</a></li>
+          <li><a href="#bab-4" class="toc-link">4. Kelas, Siswa &amp; Import Excel</a></li>
+          <li><a href="#bab-5" class="toc-link">5. Input &amp; Rekap Absensi</a></li>
+          <li><a href="#bab-6" class="toc-link">6. Penilaian &amp; Rekap Rapor</a></li>
+          <li><a href="#bab-7" class="toc-link">7. Cetak PDF (A4/F4) &amp; Ekspor Excel</a></li>
+          <li><a href="#bab-8" class="toc-link">8. Solusi Kendala Umum (FAQ)</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="doc-main">
+      <!-- PENGANTAR -->
+      <section id="pengantar" class="hero-card">
+        <h1>Panduan Setup &amp; Penggunaan Aplikasi Administrasi Kelas</h1>
+        <p class="hero-lead">
+          <strong>AdminKelas</strong> adalah aplikasi web administrasi absensi dan penilaian guru yang menyimpan seluruh data langsung di <strong>Google Sheets pribadi</strong> milik masing-masing guru.
+        </p>
+        <div class="pill-row">
+          <span class="pill">100% Gratis (GitHub Pages + Google Sheets)</span>
+          <span class="pill">Bisa Dipakai Banyak Guru Bersamaan</span>
+          <span class="pill">Support Desktop &amp; HP</span>
+          <span class="pill">Cetak Resmi A4 / F4 &amp; Excel</span>
+        </div>
+
+        <div class="callout callout-info">
+          <strong>Bagaimana jika 1 Link Web dipakai oleh Banyak Guru?</strong>
+          Satu alamat web AdminKelas yang sama dapat dibuka oleh seluruh guru di sekolah secara bersamaan. Setiap guru cukup membuat <strong>1 file Google Sheets di akun Google masing-masing</strong> (Bab 1), lalu memasukkan URL Web App pribadinya saat login. Data antar-guru terisolasi 100% dan tidak akan pernah tercampur.
+        </div>
+      </section>
+
+      <!-- BAB 1: SETUP GOOGLE SHEETS & APPS SCRIPT -->
+      <section id="bab-1" class="chapter-card">
+        <span class="chapter-badge">Bab 1 • Dilakukan Sekali Saja (± 3 Menit)</span>
+        <h2>Membuat Database Google Sheets &amp; Deploy Apps Script</h2>
+        <p>Anda tidak perlu membuat nama tab atau kolom secara manual. Script backend akan otomatis membentuk 6 tab database (<code>Settings</code>, <code>Classes</code>, <code>Students</code>, <code>Attendance</code>, <code>Assessments</code>, dan <code>Grades</code>) saat pertama kali dijalankan.</p>
+
+        <h3>Langkah 1.1 — Buat Spreadsheet Baru &amp; Buka Apps Script</h3>
+        <ol class="step-list">
+          <li>Buka <a href="https://sheets.new" target="_blank" rel="noopener">https://sheets.new</a> (pastikan sudah login akun Google Anda), lalu beri judul file misalnya <strong>DB AdminKelas - Matematika</strong>.</li>
+          <li>Pada baris menu bagian atas Google Sheets, klik <strong>Extensions</strong> (atau <em>Ekstensi</em>) → pilih <strong>Apps Script</strong>.</li>
+        </ol>
+
+        <!-- Mockup Langkah 1.1 -->
+        <div class="ui-mockup" role="img" aria-label="Ilustrasi menu Google Sheets Extensions lalu klik Apps Script">
+          <div class="ui-window-bar">
+            <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+            <span>DB AdminKelas - Matematika — Google Sheets</span>
+          </div>
+          <div class="ui-body">
+            <div class="gsheet-menubar">
+              <span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Data</span><span>Tools</span>
+              <span class="gsheet-menu-active">Extensions <span class="step-tag">1</span></span>
+              <span>Help</span>
+            </div>
+            <div class="gsheet-dropdown">
+              <div class="gsheet-dd-item"><span>Add-ons</span><span>▸</span></div>
+              <div class="gsheet-dd-item"><span>Macros</span><span>▸</span></div>
+              <div class="gsheet-dd-item gsheet-dd-highlight">
+                <span>&lt;&gt; Apps Script</span>
+                <span class="step-tag">2 Klik</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Langkah 1.2 — Salin &amp; Tempel Kode Backend (<code>Code.gs</code>)</h3>
+        <ol class="step-list">
+          <li>Klik tombol biru <strong>Salin Kode Code.gs</strong> di bawah ini (seluruh kode tersalin utuh tanpa risiko salah kutip).</li>
+          <li>Di tab editor <strong>Apps Script</strong> yang baru terbuka, hapus kode bawaan <code>function myFunction() { }</code> sampai bersih, lalu tempel (<code>Ctrl + V</code>).</li>
+          <li>Tekan ikon <strong>Save project to Drive</strong> (ikon disket / <code>Ctrl + S</code>).</li>
+        </ol>
+
+        <div class="code-panel">
+          <div class="code-panel-bar">
+            <span id="code-gs-caption" class="code-panel-title">Kode Backend Google Apps Script (gas/Code.gs)</span>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn" command="--copy" commandfor="code-gs-source">
+                <span class="copy-icon" aria-hidden="true">📋</span>
+                <span>Salin Kode Code.gs</span>
+              </button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <details class="code-details">
+            <summary>Lihat / Sembunyikan Isi Lengkap Kode Code.gs</summary>
+            <pre role="region" aria-labelledby="code-gs-caption" tabindex="0"><code id="code-gs-source">Memuat kode gas/Code.gs...</code></pre>
+          </details>
+        </div>
+
+        <!-- Mockup Langkah 1.2 -->
+        <div class="ui-mockup" role="img" aria-label="Ilustrasi editor Apps Script: simpan kode lalu klik Deploy dan New deployment">
+          <div class="ui-window-bar">
+            <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+            <span>Apps Script — Code.gs</span>
+          </div>
+          <div class="ui-body">
+            <div class="gas-toolbar">
+              <div>
+                <strong>💾 Save</strong> <span class="step-tag">1 Simpan (Ctrl+S)</span>
+                &nbsp;&nbsp; <span style="color:#64748b">▷ Run &nbsp; Debug</span>
+              </div>
+              <div class="gas-btn-deploy">
+                <span>Deploy ▾</span>
+                <span class="step-tag">2 Klik Deploy → New deployment</span>
+              </div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:0.65rem 0.85rem;font-family:monospace;font-size:0.8rem;color:#334155">
+              const SHEETS_SCHEMA = {<br>
+              &nbsp;&nbsp;Settings: ['key', 'value', 'updated_at'],<br>
+              &nbsp;&nbsp;Classes: ['id', 'nama_kelas', 'keterangan', 'created_at'], ...
+            </div>
+          </div>
+        </div>
+
+        <h3>Langkah 1.3 — Atur Konfigurasi "New Deployment"</h3>
+        <ol class="step-list">
+          <li>Klik tombol biru <strong>Deploy</strong> di kanan atas → pilih <strong>New deployment</strong>.</li>
+          <li>Klik ikon roda gigi <strong>⚙</strong> di sebelah tulisan <em>Select type</em> → pilih <strong>Web app</strong>.</li>
+          <li>Isi pengaturan persis seperti ilustrasi berikut:
+            <ul>
+              <li><strong>Description:</strong> <code>AdminKelas API</code> (bebas)</li>
+              <li><strong>Execute as:</strong> <code>Me</code> (email Google Anda sendiri)</li>
+              <li><strong>Who has access:</strong> <strong><code>Anyone</code></strong> (atau <em>Siapa saja</em> — <strong>wajib dipilih</strong> agar halaman GitHub Pages diizinkan berkomunikasi dengan Apps Script).</li>
+            </ul>
+          </li>
+          <li>Klik tombol <strong>Deploy</strong>.</li>
+        </ol>
+
+        <!-- Mockup Langkah 1.3 -->
+        <div class="ui-mockup" role="img" aria-label="Ilustrasi dialog New deployment Web App dengan Execute as Me dan Who has access Anyone">
+          <div class="ui-window-bar">
+            <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+            <span>Dialog: New deployment</span>
+          </div>
+          <div class="ui-body">
+            <div class="mock-dialog">
+              <div class="mock-field">
+                <span class="mock-label">⚙ Select type</span>
+                <div class="mock-box"><span>Web app</span><span class="step-tag">1</span></div>
+              </div>
+              <div class="mock-field">
+                <span class="mock-label">Execute as</span>
+                <div class="mock-box"><span>Me (guru@gmail.com)</span><span class="step-tag">2</span></div>
+              </div>
+              <div class="mock-field">
+                <span class="mock-label">Who has access (Sangat Penting!)</span>
+                <div class="mock-box mock-box-highlight">
+                  <span>Anyone (Siapa saja)</span>
+                  <span class="step-tag">3 WAJIB "Anyone"</span>
+                </div>
+              </div>
+              <div style="text-align:end;margin-top:0.75rem">
+                <span class="gas-btn-deploy">Deploy <span class="step-tag">4</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-warn">
+          <strong>Apakah aman memilih "Who has access: Anyone"?</strong>
+          Aman. Opsi <em>Anyone</em> pada Google Apps Script hanya membuka gerbang koneksi HTTP agar tidak diblokir CORS oleh browser. Di balik itu, setiap proses baca dan ubah data di <code>Code.gs</code> tetap dikunci oleh <strong>PIN Guru &amp; Token Sesi HMAC-SHA256</strong>. Orang tanpa PIN Anda tidak bisa melihat atau mengubah data.
+        </div>
+
+        <h3>Langkah 1.4 — Setujui Izin Akses (Authorize Access)</h3>
+        <p>Saat pertama kali men-deploy script buatan sendiri, Google akan menampilkan peringatan verifikasi aplikasi pribadi. Ikuti urutan klik ini:</p>
+        <ol class="step-list">
+          <li>Klik tombol <strong>Authorize access</strong> → pilih akun Google Anda.</li>
+          <li>Ketika muncul layar <em>"Google hasn’t verified this app"</em>, <strong>jangan klik Back to safety</strong>. Klik tulisan kecil <strong>Advanced</strong> (atau <em>Lanjutan</em>) di pojok kiri bawah.</li>
+          <li>Klik link paling bawah <strong>Go to Untitled project (unsafe)</strong> → lalu klik <strong>Allow</strong> (atau <em>Izinkan</em>).</li>
+        </ol>
+
+        <!-- Mockup Langkah 1.4 -->
+        <div class="ui-mockup" role="img" aria-label="Ilustrasi layar verifikasi Google: klik Advanced lalu Go to project unsafe lalu Allow">
+          <div class="ui-window-bar">
+            <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+            <span>Google Account — Authorization</span>
+          </div>
+          <div class="ui-body">
+            <div class="mock-dialog">
+              <strong style="font-size:1rem">Google hasn’t verified this app</strong>
+              <p style="font-size:0.83rem;color:#475569;margin:0.4rem 0 0.75rem">
+                Aplikasi script ini baru saja Anda buat di akun Google Drive Anda sendiri.
+              </p>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.65rem">
+                <span style="text-decoration:underline;font-weight:700;color:#1d4ed8">Advanced (Lanjutan) <span class="step-tag">1 Klik</span></span>
+                <span style="background:#cbd5e1;color:#475569;padding:0.25rem 0.65rem;border-radius:5px;font-size:0.78rem">Back to safety (Jangan diklik)</span>
+              </div>
+              <div class="mock-box mock-box-highlight">
+                <span style="text-decoration:underline">Go to AdminKelas (unsafe) → lalu klik <strong>Allow</strong></span>
+                <span class="step-tag">2 Klik &amp; Allow</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Langkah 1.5 — Salin Web App URL (<code>.../exec</code>)</h3>
+        <p>Setelah proses otorisasi selesai, akan muncul kotak <strong>Deployment successfully updated</strong>. Klik tombol <strong>Copy</strong> di bawah bagian <strong>Web app URL</strong> (pastikan alamat diakhiri dengan <code>/exec</code>), lalu klik <strong>Done</strong>.</p>
+
+        <!-- Mockup Langkah 1.5 -->
+        <div class="ui-mockup" role="img" aria-label="Ilustrasi kotak Web app URL berakhiran /exec dan tombol Copy">
+          <div class="ui-window-bar">
+            <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+            <span>New deployment — Web app URL</span>
+          </div>
+          <div class="ui-body">
+            <div class="mock-dialog">
+              <span class="mock-label">Web app — URL</span>
+              <div class="mock-box mock-box-highlight">
+                <code style="word-break:break-all;background:none;border:none;padding:0">https://script.google.com/macros/s/AKfycbx.../exec</code>
+                <span class="step-tag">📋 Copy URL</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAB 2: LOGIN & PIN -->
+      <section id="bab-2" class="chapter-card">
+        <span class="chapter-badge">Bab 2</span>
+        <h2>Login Pertama, Tes Koneksi API &amp; Mengganti PIN</h2>
+        <ol class="step-list">
+          <li>Buka halaman utama aplikasi <a href="index.html">AdminKelas</a>.</li>
+          <li>Buka panel <strong>Konfigurasi URL Google Apps Script</strong>, lalu tempelkan <strong>Web app URL (<code>.../exec</code>)</strong> yang sudah Anda salin pada Langkah 1.5.</li>
+          <li>Klik <strong>Tes Koneksi API</strong>. Jika berhasil, akan muncul status hijau <em>"✓ Terhubung (AdminKelas Web App API)"</em> dan 6 tab di Google Sheets Anda otomatis terbentuk.</li>
+          <li>Masukkan PIN awal bawaan: <code>123456</code>, lalu klik <strong>Masuk &amp; Muat Data</strong>.</li>
+        </ol>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/01-login-konfigurasi.png"
+            alt="Tampilan halaman login AdminKelas dengan konfigurasi URL Google Apps Script terbuka dan status koneksi berhasil"
+            width="1800"
+            height="1140"
+            fetchpriority="high"
+          >
+          <figcaption>Gambar 2.1 — Halaman Login: tempel URL <code>.../exec</code> sekali saja (otomatis tersimpan di browser perangkat Anda), uji koneksi, dan masuk dengan PIN.</figcaption>
+        </figure>
+
+        <div class="callout callout-ok">
+          <strong>Segera Ganti PIN Bawaan (123456) Setelah Masuk!</strong>
+          Begitu berhasil login pertama kali, gulir ke bagian paling bawah menu <strong>Identitas &amp; Bobot → Ubah PIN / Password Akses</strong>, masukkan PIN lama <code>123456</code> dan PIN baru pilihan Anda, lalu klik <strong>Perbarui PIN</strong>.
+        </div>
+      </section>
+
+      <!-- BAB 3: IDENTITAS, BOBOT & KKM -->
+      <section id="bab-3" class="chapter-card">
+        <span class="chapter-badge">Bab 3</span>
+        <h2>Pengaturan Identitas Sekolah, Bobot Nilai (100%) &amp; KKM</h2>
+        <p>Seluruh informasi pada menu <strong>Identitas &amp; Bobot</strong> disimpan ke tab <code>Settings</code> di Google Sheets dan dapat diubah kapan saja (misalnya saat berganti Semester Ganjil ke Genap atau berganti Tahun Ajaran).</p>
+        <ul class="step-list">
+          <li><strong>Bagian A (Identitas Instansi):</strong> Isi Nama Pemerintah Daerah (contoh: <em>Pemerintah Provinsi Banten</em>), Nama Sekolah, Mata Pelajaran, Kota/Kabupaten tempat tanda tangan laporan, Tahun Ajaran, Semester Aktif, Nama &amp; NIP Kepala Sekolah, serta Nama &amp; NIP Guru. <em>(NIP 18 digit disimpan sebagai teks sehingga angka akhir tidak pernah berubah menjadi nol/notasi ilmiah).</em></li>
+          <li><strong>Bagian B (Bobot Persentase &amp; KKM):</strong> Atur persentase <strong>Latihan Harian (%LH)</strong>, <strong>Ulangan Harian (%UH)</strong>, <strong>PTS/PSTS (%PTS)</strong>, dan <strong>PAS/PSAS (%PAS)</strong> serta nilai <strong>KKM</strong> (default <code>75</code>). Indikator total bobot wajib berwarna hijau (tepat <strong>100%</strong>) sebelum disimpan.</li>
+        </ul>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/02-identitas-bobot-pin.png"
+            alt="Tampilan halaman Pengaturan Identitas Sekolah, Bobot Persentase 100 persen, KKM 75, dan form Ubah PIN"
+            width="1920"
+            height="1620"
+            loading="lazy"
+          >
+          <figcaption>Gambar 3.1 — Menu Identitas &amp; Bobot: mengatur kop instansi, tanda tangan NIP, validasi total bobot 100%, KKM, serta pembaruan PIN akses.</figcaption>
+        </figure>
+      </section>
+
+      <!-- BAB 4: KELAS, SISWA & IMPORT EXCEL -->
+      <section id="bab-4" class="chapter-card">
+        <span class="chapter-badge">Bab 4</span>
+        <h2>Manajemen Kelas, Data Siswa &amp; Import Excel</h2>
+        <p>Buka menu <strong>Kelas &amp; Siswa</strong> di sidebar kiri untuk mendaftarkan rombongan belajar dan daftar peserta didik.</p>
+        <ol class="step-list">
+          <li>Klik <strong>+ Tambah Kelas</strong> di panel kiri (contoh: <code>X MIPA 1</code>), lalu klik kelas tersebut untuk mengaktifkannya.</li>
+          <li>Untuk menambah siswa satu per satu, klik <strong>+ Tambah Siswa</strong> dan isi NIS, NISN, serta Nama Lengkap.</li>
+          <li>Untuk memasukkan seluruh siswa satu kelas sekaligus dari Excel:
+            <ul>
+              <li>Klik tombol <strong>Download Template Excel</strong> untuk mengunduh file <code>Template_Import_Siswa_AdminKelas.xlsx</code> (kolom NIS &amp; NISN pada template sudah diformat sebagai teks <code>@</code>).</li>
+              <li>Isi daftar NIS, NISN, dan Nama Lengkap siswa Anda di Excel lalu simpan.</li>
+              <li>Klik tombol <strong>Import Excel/CSV</strong>, pilih file tersebut, dan konfirmasi jumlah siswa yang terbaca.</li>
+            </ul>
+          </li>
+        </ol>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/03-kelas-dan-siswa.png"
+            alt="Tampilan Manajemen Kelas dan Daftar Siswa lengkap dengan tombol Download Template Excel dan Import Excel/CSV"
+            width="1920"
+            height="1170"
+            loading="lazy"
+          >
+          <figcaption>Gambar 4.1 — Manajemen Kelas &amp; Data Siswa: perhatikan angka nol di awal NIS (<code>002601</code>) dan NISN (<code>0084512301</code>) tersimpan utuh sebagai teks.</figcaption>
+        </figure>
+      </section>
+
+      <!-- BAB 5: INPUT & REKAP ABSENSI -->
+      <section id="bab-5" class="chapter-card">
+        <span class="chapter-badge">Bab 5</span>
+        <h2>Input Absensi Harian &amp; Rekapitulasi Kehadiran</h2>
+
+        <h3>5.1 — Mengisi Kehadiran Harian dengan Cepat</h3>
+        <ol class="step-list">
+          <li>Buka menu <strong>Input Absensi</strong>, pilih <strong>Kelas</strong> dan <strong>Tanggal Pertemuan</strong>.</li>
+          <li>Klik tombol <strong>Hadir Semua</strong> — seluruh siswa otomatis tertandai hijau <strong>H</strong> (Hadir).</li>
+          <li>Anda tinggal mengganti status pada siswa yang tidak masuk menjadi <strong>S</strong> (Sakit), <strong>I</strong> (Izin), atau <strong>A</strong> (Alpa), lalu klik <strong>Simpan Absensi</strong>.</li>
+          <li>Jika salah memilih tanggal pertemuan, gunakan tombol <strong>Hapus Tanggal Ini</strong> untuk membersihkan absensi pada tanggal tersebut.</li>
+        </ol>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/04-input-absensi.png"
+            alt="Tampilan Input Absensi Harian dengan tombol Hadir Semua dan pill status H, S, I, A berwarna"
+            width="1920"
+            height="1170"
+            loading="lazy"
+          >
+          <figcaption>Gambar 5.1 — Input Absensi Harian: tombol "Hadir Semua" memangkas waktu absensi 36 siswa menjadi hitungan detik.</figcaption>
+        </figure>
+
+        <h3>5.2 — Melihat Rekap Kehadiran</h3>
+        <p>Buka menu <strong>Rekap Absensi</strong> dan pilih salah satu dari 3 mode filter yang tersedia:</p>
+        <ul class="step-list">
+          <li><strong>Per Bulan:</strong> menampilkan rekap kehadiran pada bulan &amp; tahun tertentu.</li>
+          <li><strong>Per Semester:</strong> menggabungkan seluruh pertemuan pada Semester Ganjil atau Genap di Tahun Ajaran terpilih.</li>
+          <li><strong>Per Tahun Ajaran:</strong> mengakumulasi kehadiran selama 1 Tahun Ajaran penuh (Ganjil + Genap).</li>
+        </ul>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/05-rekap-absensi.png"
+            alt="Tampilan Rekapitulasi Kehadiran Siswa menampilkan total H, S, I, A, Total Hari, dan persentase kehadiran"
+            width="1920"
+            height="1140"
+            loading="lazy"
+          >
+          <figcaption>Gambar 5.2 — Rekap Absensi: total H, S, I, A dan persentase kehadiran (<code>H ÷ Total Hari × 100%</code>) dihitung otomatis.</figcaption>
+        </figure>
+      </section>
+
+      <!-- BAB 6: PENILAIAN & REKAP RAPOR -->
+      <section id="bab-6" class="chapter-card">
+        <span class="chapter-badge">Bab 6</span>
+        <h2>Modul Penilaian &amp; Rekap Nilai Rapor</h2>
+
+        <h3>6.1 — Empat Komponen Penilaian</h3>
+        <p>Pada menu <strong>Penilaian</strong>, pilih Kelas, Tahun Ajaran, dan Semester, lalu pilih tab jenis penilaian:</p>
+        <ul class="step-list">
+          <li><strong>Latihan Harian (LH):</strong> bersifat opsional dan jumlah sesinya <strong>tidak dibatasi</strong> dalam 1 semester. Klik <strong>+ Sesi Baru</strong>, isi Tanggal &amp; Deskripsi/Materi, lalu masukkan nilai siswa (<code>0–100</code>).</li>
+          <li><strong>Ulangan Harian (UH):</strong> dapat dibuat beberapa kali hingga <strong>maksimal 10 kali</strong> per semester. Aplikasi menampilkan penghitung sesi (misal <code>3/10</code>) dan memunculkan peringatan otomatis apabila sudah mencapai batas 10 sesi.</li>
+          <li><strong>PTS / PSTS:</strong> hanya <strong>1 kali</strong> per semester. Pilih Tanggal, isi catatan materi (opsional), masukkan nilai siswa, lalu klik <strong>Simpan Tanggal &amp; Nilai</strong>.</li>
+          <li><strong>PAS / PSAS:</strong> hanya <strong>1 kali</strong> per semester, sama praktisnya dengan PTS.</li>
+        </ul>
+
+        <div class="callout callout-info">
+          <strong>Perbedaan Nilai Kosong vs Nilai 0:</strong>
+          Kolom nilai yang dibiarkan kosong dianggap siswa belum mengikuti/belum dinilai pada sesi tersebut sehingga belum membagi rata-rata. Jika siswa mendapat nilai nol dan ingin dihitung dalam pembagi rata-rata, isi angka <code>0</code> (atau klik tombol cepat <strong>Isi Kosong = 0</strong>).
+        </div>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/06-modul-penilaian.png"
+            alt="Tampilan Modul Penilaian Ulangan Harian menampilkan daftar sesi UH 3 dari 10 beserta input tanggal, materi, dan nilai siswa"
+            width="1920"
+            height="1230"
+            loading="lazy"
+          >
+          <figcaption>Gambar 6.1 — Modul Penilaian: setiap sesi menyimpan Tanggal Penilaian dan Deskripsi/Materi secara terstruktur.</figcaption>
+        </figure>
+
+        <h3>6.2 — Rekap Nilai Rapor &amp; Indikator Ketuntasan KKM</h3>
+        <p>Buka menu <strong>Rekap Nilai Rapor</strong> untuk melihat hasil kalkulasi otomatis berdasarkan rumus:</p>
+        <p><code>Nilai Akhir = (Rata-rata LH × %LH) + (Rata-rata UH × %UH) + (PTS × %PTS) + (PAS × %PAS)</code></p>
+        <p>Setiap siswa otomatis diberi penanda lencana hijau <strong>✓ Tuntas</strong> (Nilai Akhir ≥ KKM) atau merah <strong>! Belum Tuntas</strong> (Nilai Akhir &lt; KKM), lengkap dengan statistik rata-rata kelas.</p>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/07-rekap-nilai-rapor.png"
+            alt="Tampilan Rekap Nilai Rapor lengkap dengan Rata LH, Rata UH, PTS, PAS, Nilai Akhir, dan badge Tuntas atau Belum Tuntas"
+            width="1920"
+            height="1170"
+            loading="lazy"
+          >
+          <figcaption>Gambar 6.2 — Rekap Nilai Rapor: lencana ketuntasan otomatis menandai siswa yang perlu remedial di bawah KKM.</figcaption>
+        </figure>
+      </section>
+
+      <!-- BAB 7: CETAK & EKSPOR -->
+      <section id="bab-7" class="chapter-card">
+        <span class="chapter-badge">Bab 7</span>
+        <h2>Cetak Laporan Resmi PDF (A4 / F4 Folio) &amp; Ekspor Excel</h2>
+        <p>Baik pada menu <strong>Rekap Absensi</strong> maupun <strong>Rekap Nilai Rapor</strong>, tersedia fitur cetak dokumen resmi dan unduh file spreadsheet:</p>
+        <ol class="step-list">
+          <li><strong>Cetak PDF (A4 / F4):</strong> pilih ukuran kertas pada dropdown (<code>A4 Portrait</code>, <code>F4 / Folio Portrait 215×330mm</code>, <code>A4 Landscape</code>, atau <code>F4 Landscape</code>) → klik <strong>Cetak PDF</strong>. Pada jendela Print browser, matikan centang <em>Headers and footers</em> agar alamat URL browser tidak ikut tercetak di tepi kertas.</li>
+          <li><strong>Ekspor Excel (<code>.xlsx</code>):</strong> klik <strong>Ekspor Excel (.xlsx)</strong> untuk mengunduh file Excel siap arsip yang sudah dilengkapi <strong>Kop Identitas</strong> di bagian atas, format teks NIS/NISN anti-hilang nol, serta <strong>Blok Tanda Tangan Kepala Sekolah &amp; Guru beserta NIP</strong> di bagian bawah.</li>
+        </ol>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/08-preview-cetak-laporan.png"
+            alt="Tampilan hasil cetak PDF resmi lengkap dengan Kop Pemerintah Daerah dan Sekolah, tabel nilai, serta blok tanda tangan Kepala Sekolah dan Guru"
+            width="1530"
+            height="1230"
+            loading="lazy"
+          >
+          <figcaption>Gambar 7.1 — Hasil Cetak Laporan Resmi: kop surat garis ganda dan blok tanda tangan Kepala Sekolah &amp; Guru tersusun otomatis dari data Identitas.</figcaption>
+        </figure>
+      </section>
+
+      <!-- BAB 8: TROUBLESHOOTING FAQ -->
+      <section id="bab-8" class="chapter-card" aria-labelledby="faq-heading">
+        <span class="chapter-badge">Bab 8</span>
+        <h2 id="faq-heading">Tanya Jawab &amp; Solusi Kendala Umum (FAQ)</h2>
+
+        <div class="faq-group">
+          <details name="faq" open>
+            <summary>1. Muncul pesan "Failed to fetch" atau gagal saat klik Tes Koneksi API?</summary>
+            <p>Periksa dua hal pada deployment Apps Script Anda: (1) pastikan bagian <strong>Who has access</strong> disetel ke <strong>Anyone</strong> (bukan <em>Only myself</em> atau <em>Anyone with Google Account</em>), dan (2) pastikan URL yang ditempel berakhiran <code>/exec</code>, bukan <code>/dev</code>.</p>
+          </details>
+
+          <details name="faq">
+            <summary>2. Bagaimana cara mereset PIN jika saya lupa PIN yang sudah diganti?</summary>
+            <p>Buka file Google Sheets Anda → klik <strong>Extensions &gt; Apps Script</strong> → klik ikon roda gigi <strong>⚙ Project Settings</strong> di bilah kiri → gulir ke bagian paling bawah <strong>Script Properties</strong> → ubah nilai pada baris <code>APP_PIN</code> (atau hapus baris <code>APP_PIN</code> agar kembali ke PIN awal <code>123456</code>).</p>
+          </details>
+
+          <details name="faq">
+            <summary>3. Bagaimana jika 2 guru memakai 1 komputer ruang guru yang sama secara bergantian?</summary>
+            <p>Setelah selesai bekerja, klik tombol <strong>Keluar</strong> di kanan atas. Guru berikutnya cukup membuka panel <strong>Konfigurasi URL Google Apps Script</strong> di layar login, mengganti URL <code>.../exec</code> dengan URL miliknya sendiri, lalu login dengan PIN-nya.</p>
+          </details>
+
+          <details name="faq">
+            <summary>4. Jika suatu saat kode Code.gs diperbarui, apakah harus buat deployment baru?</summary>
+            <p>Supaya URL <code>.../exec</code> Anda tidak berubah, di Apps Script klik <strong>Deploy &gt; Manage deployments</strong> → klik ikon pensil <strong>✎ Edit</strong> → pada dropdown <strong>Version</strong> pilih <strong>New version</strong> → klik <strong>Deploy</strong>.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // 1. Muat kode terbaru gas/Code.gs secara otomatis ke blok kode tutorial
+    (async function loadBackendSource() {
+      const codeEl = document.getElementById('code-gs-source');
+      try {
+        const res = await fetch('gas/Code.gs');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        codeEl.textContent = await res.text();
+      } catch (_) {
+        codeEl.textContent = '// Buka halaman ini melalui GitHub Pages atau server lokal (http://) untuk memuat otomatis isi file gas/Code.gs,\n// atau buka langsung file gas/Code.gs di dalam folder proyek.';
+      }
+    })();
+
+    // 2. Tombol Salin Kode (Invoker Commands + Fallback & Live Region Feedback)
+    const copyTimers = new WeakMap();
+    let lastAnnouncement = '';
+
+    function legacyCopyText(text) {
+      const prevFocus = document.activeElement;
+      const area = Object.assign(document.createElement('textarea'), { value: text });
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.append(area);
+      area.select();
+      try {
+        return document.execCommand('copy');
+      } finally {
+        area.remove();
+        prevFocus?.focus({ preventScroll: true });
+      }
+    }
+
+    function reportCopyResult(button, ok) {
+      const tip = button.nextElementSibling;
+      const icon = button.querySelector('.copy-icon');
+      clearTimeout(copyTimers.get(button));
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+
+      let msg = ok ? 'Tersalin!' : 'Gagal menyalin';
+      if (msg === lastAnnouncement) msg += '\u00A0';
+      lastAnnouncement = msg;
+
+      if (icon) icon.textContent = ok ? '✓' : '!';
+      tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => { tip.textContent = msg; });
+
+      copyTimers.set(button, setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        if (icon) icon.textContent = '📋';
+        tip.textContent = '';
+      }, 2400));
+    }
+
+    async function handleCopyCommand(button, target) {
+      // Gunakan textContent agar kode tetap utuh meski <details> sedang tertutup
+      const text = (target.textContent || '').trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopyResult(button, true);
+      } catch (_) {
+        const ok = legacyCopyText(text);
+        reportCopyResult(button, ok);
+      }
+    }
+
+    if ('CommandEvent' in window) {
+      document.addEventListener('command', (event) => {
+        if (event.command === '--copy') {
+          handleCopyCommand(event.source, event.target);
+        }
+      }, true);
+    } else {
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const btn = event.target.closest('button[command="--copy"]');
+        if (!btn) return;
+        const target = document.getElementById(btn.getAttribute('commandfor'));
+        if (target) handleCopyCommand(btn, target);
+      });
+    }
+
+    // 3. Cetak Panduan ke PDF
+    document.getElementById('btn-print-guide').addEventListener('click', () => {
+      window.print();
+    });
+
+    // 4. Scrollspy Daftar Isi
+    const tocLinks = [...document.querySelectorAll('.toc-link')];
+    const sections = tocLinks
+      .map((link) => document.querySelector(link.getAttribute('href')))
+      .filter(Boolean);
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const activeId = '#' + entry.target.id;
+          tocLinks.forEach((link) => {
+            link.classList.toggle('active', link.getAttribute('href') === activeId);
+          });
+        });
+      }, { rootMargin: '-20% 0px -68% 0px' });
+
+      sections.forEach((sec) => observer.observe(sec));
+    }
+  </script>
+</body>
+</html>

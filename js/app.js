@@ -1332,6 +1332,9 @@ function bindEvents() {
   $('btn-logout').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEYS.TOKEN);
     state.token = '';
+    state.filtersInitialized = false;
+    state.selectedClassId = '';
+    state.selectedAssessmentId = '';
     showLoginView();
     showToast('Anda telah keluar.', 'info');
   });

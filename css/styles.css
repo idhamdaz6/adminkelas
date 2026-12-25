@@ -218,6 +218,12 @@ input:user-invalid, select:user-invalid {
   margin-block-start: 0.35rem;
 }
 
+.login-help-row {
+  margin-block-start: 0.85rem;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--border-light);
+}
+
 /* ==================== APP SHELL ==================== */
 .app-shell {
   min-height: 100dvh;
