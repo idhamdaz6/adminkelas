@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AdminKelas — Sistem Administrasi Absensi &amp; Penilaian</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style id="print-page-style">
+    @page { size: 210mm 297mm; margin: 12mm 15mm; }
+  </style>
+  <!-- SheetJS (xlsx) CDN untuk Import & Export Excel -->
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <!-- Live Announcer & Toast Region -->
+  <p class="visually-hidden">Pengumuman status aplikasi</p>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
+  <div id="toast-region" role="region" aria-label="Notifikasi" class="toast-stack"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay" hidden>
+    <div class="loading-card" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="loading-text">Menyinkronkan ke Google Sheets...</span>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW LOGIN ==================== -->
+  <main id="login-view" class="login-wrapper">
+    <section class="login-card" aria-labelledby="login-heading">
+      <div class="brand-badge" aria-hidden="true">AK</div>
+      <h1 id="login-heading">Administrasi Kelas</h1>
+      <p class="subtitle">Absensi Kehadiran &amp; Penilaian Rapor Terintegrasi Google Sheets</p>
+
+      <form id="login-form" novalidate>
+        <details id="api-url-details" class="api-details">
+          <summary>Konfigurasi URL Google Apps Script</summary>
+          <div class="field">
+            <label for="gas-url-input">URL Web App (<code>.../exec</code>) <span aria-hidden="true">*</span></label>
+            <input
+              type="url"
+              id="gas-url-input"
+              name="gas_url"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            >
+            <div class="inline-actions">
+              <button type="button" id="btn-test-api" class="btn btn-secondary btn-sm">Tes Koneksi API</button>
+              <span id="api-test-status" class="hint"></span>
+            </div>
+          </div>
+        </details>
+
+        <div class="field">
+          <label for="login-pin">PIN / Password Guru <span aria-hidden="true">*</span></label>
+          <div class="password-group">
+            <input
+              type="password"
+              id="login-pin"
+              name="pin"
+              autocomplete="current-password"
+              placeholder="Masukkan PIN akses"
+              enterkeyhint="done"
+              required
+            >
+            <button
+              type="button"
+              id="btn-toggle-pin"
+              class="btn btn-ghost btn-icon"
+              aria-pressed="false"
+              aria-label="Tampilkan PIN"
+            >Lihat</button>
+          </div>
+          <span class="hint">PIN awal bawaan deploy pertama: <code>123456</code></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Masuk &amp; Muat Data</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div id="app-shell" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-badge brand-badge-sm" aria-hidden="true">AK</span>
+        <div>
+          <strong id="topbar-school">Nama Sekolah</strong>
+          <span id="topbar-meta" class="topbar-meta">Mapel • Tahun Ajaran • Semester</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="btn-sync" class="btn btn-secondary btn-sm">Sinkronkan</button>
+        <button type="button" id="btn-logout" class="btn btn-ghost btn-sm">Keluar</button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <nav class="sidebar" aria-label="Menu Utama">
+        <ul class="nav-list">
+          <li><button type="button" class="nav-btn active" data-tab="tab-settings" aria-current="page">Identitas &amp; Bobot</button></li>
+          <li><button type="button" class="nav-btn" data-tab="tab-students">Kelas &amp; Siswa</button></li>
+          <li><button type="button" class="nav-btn" data-tab="tab-attendance">Input Absensi</button></li>
+          <li><button type="button" class="nav-btn" data-tab="tab-att-recap">Rekap Absensi</button></li>
+          <li><button type="button" class="nav-btn" data-tab="tab-grades">Penilaian</button></li>
+          <li><button type="button" class="nav-btn" data-tab="tab-rapor">Rekap Nilai Rapor</button></li>
+        </ul>
+      </nav>
+
+      <main class="content-area">
+        <!-- 1. PENGATURAN IDENTITAS, BOBOT & KKM -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="panel-header">
+            <h1>Pengaturan Identitas, Bobot Rapor &amp; Keamanan</h1>
+            <p class="muted">Data identitas otomatis dimuat pada kop cetak PDF dan ekspor Excel.</p>
+          </div>
+
+          <form id="settings-form" class="card-grid">
+            <fieldset class="card">
+              <legend>A. Identitas Instansi &amp; Pembelajaran</legend>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="set-pemda">Nama Pemerintah Daerah <span aria-hidden="true">*</span></label>
+                  <input type="text" id="set-pemda" name="pemda" placeholder="Pemerintah Provinsi Banten" required>
+                </div>
+                <div class="field">
+                  <label for="set-sekolah">Nama Sekolah <span aria-hidden="true">*</span></label>
+                  <input type="text" id="set-sekolah" name="sekolah" placeholder="SMA Negeri 1 ..." required>
+                </div>
+                <div class="field">
+                  <label for="set-mapel">Nama Mata Pelajaran <span aria-hidden="true">*</span></label>
+                  <input type="text" id="set-mapel" name="mapel" placeholder="Matematika / Informatika" required>
+                </div>
+                <div class="field">
+                  <label for="set-kota">Kota / Kabupaten (Titimangsa TTD)</label>
+                  <input type="text" id="set-kota" name="kota_ttd" placeholder="Tangerang">
+                </div>
+                <div class="field">
+                  <label for="set-ta">Tahun Ajaran <span aria-hidden="true">*</span></label>
+                  <input type="text" id="set-ta" name="tahun_ajaran" placeholder="2026/2027" required>
+                </div>
+                <div class="field">
+                  <label for="set-semester">Semester Aktif <span aria-hidden="true">*</span></label>
+                  <select id="set-semester" name="semester" required>
+                    <option value="Ganjil">Ganjil</option>
+                    <option value="Genap">Genap</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="set-kepsek-nama">Nama Kepala Sekolah</label>
+                  <input type="text" id="set-kepsek-nama" name="kepsek_nama" placeholder="Nama lengkap &amp; gelar">
+                </div>
+                <div class="field">
+                  <label for="set-kepsek-nip">NIP Kepala Sekolah</label>
+                  <input type="text" id="set-kepsek-nip" name="kepsek_nip" inputmode="numeric" placeholder="197501012000031001">
+                </div>
+                <div class="field">
+                  <label for="set-guru-nama">Nama Guru Mata Pelajaran</label>
+                  <input type="text" id="set-guru-nama" name="guru_nama" placeholder="Nama lengkap &amp; gelar">
+                </div>
+                <div class="field">
+                  <label for="set-guru-nip">NIP Guru Mata Pelajaran</label>
+                  <input type="text" id="set-guru-nip" name="guru_nip" inputmode="numeric" placeholder="198805122015021002">
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="card">
+              <legend>B. Bobot Persentase Nilai Akhir &amp; KKM</legend>
+              <div class="form-grid-5">
+                <div class="field">
+                  <label for="set-bobot-lh">Latihan Harian (%)</label>
+                  <input type="number" id="set-bobot-lh" name="bobot_lh" min="0" max="100" step="1" required>
+                </div>
+                <div class="field">
+                  <label for="set-bobot-uh">Ulangan Harian (%)</label>
+                  <input type="number" id="set-bobot-uh" name="bobot_uh" min="0" max="100" step="1" required>
+                </div>
+                <div class="field">
+                  <label for="set-bobot-pts">PTS / PSTS (%)</label>
+                  <input type="number" id="set-bobot-pts" name="bobot_pts" min="0" max="100" step="1" required>
+                </div>
+                <div class="field">
+                  <label for="set-bobot-pas">PAS / PSAS (%)</label>
+                  <input type="number" id="set-bobot-pas" name="bobot_pas" min="0" max="100" step="1" required>
+                </div>
+                <div class="field">
+                  <label for="set-kkm">Nilai KKM</label>
+                  <input type="number" id="set-kkm" name="kkm" min="0" max="100" step="1" required>
+                </div>
+              </div>
+              <div class="weight-bar">
+                <span id="weight-total-badge" class="badge badge-ok">Total Bobot: 100%</span>
+                <span class="hint">Rumus: (Rata LH × %LH) + (Rata UH × %UH) + (PTS × %PTS) + (PAS × %PAS). Total wajib 100%.</span>
+              </div>
+              <div class="card-footer">
+                <button type="submit" class="btn btn-primary">Simpan Pengaturan &amp; Bobot</button>
+              </div>
+            </fieldset>
+          </form>
+
+          <form id="pin-form" class="card mt-1">
+            <h2>Ubah PIN / Password Akses</h2>
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="old-pin">PIN Saat Ini</label>
+                <input type="password" id="old-pin" autocomplete="current-password" required>
+              </div>
+              <div class="field">
+                <label for="new-pin">PIN Baru (min. 4 karakter)</label>
+                <input type="password" id="new-pin" autocomplete="new-password" minlength="4" required>
+              </div>
+              <div class="field field-end">
+                <button type="submit" class="btn btn-secondary">Perbarui PIN</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- 2. MANAJEMEN KELAS & DATA SISWA -->
+        <section id="tab-students" class="tab-panel" hidden>
+          <div class="panel-header">
+            <h1>Manajemen Kelas &amp; Data Siswa</h1>
+            <p class="muted">NIS dan NISN disimpan sebagai teks murni sehingga angka nol (0) di awal tetap utuh.</p>
+          </div>
+
+          <div class="split-layout">
+            <div class="card">
+              <div class="card-title-row">
+                <h2>Daftar Kelas</h2>
+                <button type="button" id="btn-add-class" class="btn btn-primary btn-sm">+ Tambah Kelas</button>
+              </div>
+              <ul id="class-list" class="class-list" aria-label="Daftar Kelas"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-title-row wrap-gap">
+                <div>
+                  <h2 id="student-panel-title">Daftar Siswa</h2>
+                  <p id="student-panel-count" class="hint">Pilih kelas di sebelah kiri</p>
+                </div>
+                <div class="toolbar-group">
+                  <button type="button" id="btn-download-template" class="btn btn-secondary btn-sm">Download Template Excel</button>
+                  <label for="excel-file-input" class="btn btn-secondary btn-sm file-btn" id="lbl-import-excel">Import Excel/CSV</label>
+                  <input type="file" id="excel-file-input" class="visually-hidden" accept=".xlsx,.xls,.csv">
+                  <button type="button" id="btn-add-student" class="btn btn-primary btn-sm">+ Tambah Siswa</button>
+                </div>
+              </div>
+
+              <search class="filter-row">
+                <label for="student-search" class="visually-hidden">Cari siswa</label>
+                <input type="search" id="student-search" placeholder="Cari nama, NIS, atau NISN...">
+              </search>
+
+              <div tabindex="0" role="region" aria-label="Tabel Data Siswa" class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>No</th>
+                      <th>NIS</th>
+                      <th>NISN</th>
+                      <th>Nama Lengkap</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="students-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. INPUT ABSENSI HARIAN -->
+        <section id="tab-attendance" class="tab-panel" hidden>
+          <div class="panel-header">
+            <h1>Input Absensi Harian</h1>
+            <p class="muted">Pilih kelas dan tanggal pertemuan. Gunakan tombol "Hadir Semua" untuk mempercepat pengisian.</p>
+          </div>
+
+          <div class="card">
+            <div class="toolbar-grid">
+              <div class="field">
+                <label for="att-class-select">Kelas</label>
+                <select id="att-class-select"></select>
+              </div>
+              <div class="field">
+                <label for="att-date-input">Tanggal Pertemuan</label>
+                <input type="date" id="att-date-input">
+              </div>
+              <div class="field field-end">
+                <div class="toolbar-group">
+                  <button type="button" id="btn-hadir-semua" class="btn btn-secondary">Hadir Semua</button>
+                  <button type="button" id="btn-save-attendance" class="btn btn-primary">Simpan Absensi</button>
+                  <button type="button" id="btn-reset-attendance" class="btn btn-danger-outline btn-sm">Hapus Tanggal Ini</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="att-day-summary" class="summary-strip"></div>
+
+            <div tabindex="0" role="region" aria-label="Tabel Input Absensi" class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>NIS</th>
+                    <th>Nama Siswa</th>
+                    <th>Status Kehadiran (H / S / I / A)</th>
+                  </tr>
+                </thead>
+                <tbody id="att-input-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. REKAP ABSENSI -->
+        <section id="tab-att-recap" class="tab-panel" hidden>
+          <div class="panel-header">
+            <h1>Rekapitulasi Kehadiran Siswa</h1>
+            <p class="muted">Filter kehadiran per Bulan, per Semester, atau per Tahun Ajaran serta cetak laporan resmi.</p>
+          </div>
+
+          <div class="card">
+            <search class="toolbar-grid-4">
+              <div class="field">
+                <label for="recap-att-class">Kelas</label>
+                <select id="recap-att-class"></select>
+              </div>
+              <div class="field">
+                <label for="recap-att-mode">Mode Filter</label>
+                <select id="recap-att-mode">
+                  <option value="bulan">Per Bulan</option>
+                  <option value="semester">Per Semester</option>
+                  <option value="tahun_ajaran">Per Tahun Ajaran</option>
+                </select>
+              </div>
+              <div class="field" id="wrap-recap-month">
+                <label for="recap-att-month">Pilih Bulan &amp; Tahun</label>
+                <input type="month" id="recap-att-month">
+              </div>
+              <div class="field" id="wrap-recap-ta" hidden>
+                <label for="recap-att-ta">Tahun Ajaran</label>
+                <input type="text" id="recap-att-ta" placeholder="2026/2027">
+              </div>
+              <div class="field" id="wrap-recap-sem" hidden>
+                <label for="recap-att-sem">Semester</label>
+                <select id="recap-att-sem">
+                  <option value="Ganjil">Ganjil</option>
+                  <option value="Genap">Genap</option>
+                </select>
+              </div>
+            </search>
+
+            <div class="export-bar">
+              <div id="recap-att-info" class="hint"></div>
+              <div class="toolbar-group">
+                <label for="att-paper-size" class="visually-hidden">Ukuran Kertas</label>
+                <select id="att-paper-size" class="select-sm">
+                  <option value="a4-p">A4 Portrait</option>
+                  <option value="f4-p">F4 / Folio Portrait</option>
+                  <option value="a4-l">A4 Landscape</option>
+                  <option value="f4-l">F4 / Folio Landscape</option>
+                </select>
+                <button type="button" id="btn-print-att" class="btn btn-secondary btn-sm">Cetak PDF</button>
+                <button type="button" id="btn-xlsx-att" class="btn btn-primary btn-sm">Ekspor Excel (.xlsx)</button>
+              </div>
+            </div>
+
+            <div tabindex="0" role="region" aria-label="Tabel Rekap Absensi" class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>NIS</th>
+                    <th>NISN</th>
+                    <th>Nama Lengkap</th>
+                    <th class="num">H</th>
+                    <th class="num">S</th>
+                    <th class="num">I</th>
+                    <th class="num">A</th>
+                    <th class="num">Total Hari</th>
+                    <th class="num">% Hadir</th>
+                  </tr>
+                </thead>
+                <tbody id="recap-att-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. MODUL PENILAIAN -->
+        <section id="tab-grades" class="tab-panel" hidden>
+          <div class="panel-header">
+            <h1>Modul Penilaian Siswa</h1>
+            <p class="muted">Kelola nilai Latihan Harian (LH), Ulangan Harian (UH maks. 10x), PTS/PSTS (1x), dan PAS/PSAS (1x).</p>
+          </div>
+
+          <div class="card">
+            <div class="toolbar-grid-3">
+              <div class="field">
+                <label for="grd-class-select">Kelas</label>
+                <select id="grd-class-select"></select>
+              </div>
+              <div class="field">
+                <label for="grd-ta-input">Tahun Ajaran</label>
+                <input type="text" id="grd-ta-input" placeholder="2026/2027">
+              </div>
+              <div class="field">
+                <label for="grd-sem-select">Semester</label>
+                <select id="grd-sem-select">
+                  <option value="Ganjil">Ganjil</option>
+                  <option value="Genap">Genap</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="subtab-bar" role="tablist" aria-label="Jenis Penilaian">
+              <button type="button" class="subtab-btn active" data-gtype="LH">Latihan Harian (LH)</button>
+              <button type="button" class="subtab-btn" data-gtype="UH">Ulangan Harian (UH)</button>
+              <button type="button" class="subtab-btn" data-gtype="PTS">PTS / PSTS (1x)</button>
+              <button type="button" class="subtab-btn" data-gtype="PAS">PAS / PSAS (1x)</button>
+            </div>
+
+            <div id="uh-limit-banner" class="alert-warning" hidden>
+              Peringatan: Ulangan Harian (UH) pada kelas dan semester ini telah mencapai batas maksimal <strong>10 kali</strong>.
+            </div>
+
+            <div class="grade-workspace">
+              <!-- Panel Sesi (untuk LH & UH) -->
+              <div id="session-list-pane" class="session-pane">
+                <div class="card-title-row">
+                  <h2 id="session-pane-title">Daftar Sesi LH</h2>
+                  <button type="button" id="btn-add-session" class="btn btn-primary btn-sm">+ Sesi Baru</button>
+                </div>
+                <ul id="assessment-session-list" class="session-list"></ul>
+              </div>
+
+              <!-- Editor Nilai Sesi -->
+              <div class="score-pane">
+                <div id="score-editor-empty" class="empty-box">
+                  Pilih atau buat sesi penilaian untuk mulai mengisi nilai siswa.
+                </div>
+
+                <form id="score-editor-form" hidden>
+                  <div class="card-title-row wrap-gap">
+                    <h2 id="score-editor-heading">Input Nilai</h2>
+                    <div class="toolbar-group">
+                      <button type="button" id="btn-fill-zero" class="btn btn-secondary btn-sm">Isi Kosong = 0</button>
+                      <button type="button" id="btn-delete-session" class="btn btn-danger-outline btn-sm">Hapus Sesi</button>
+                      <button type="submit" class="btn btn-primary">Simpan Tanggal &amp; Nilai</button>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-2 mt-05">
+                    <div class="field">
+                      <label for="ass-date-input">Tanggal Penilaian <span aria-hidden="true">*</span></label>
+                      <input type="date" id="ass-date-input" required>
+                    </div>
+                    <div class="field">
+                      <label for="ass-desc-input">Deskripsi / Materi</label>
+                      <input type="text" id="ass-desc-input" placeholder="Contoh: Persamaan Kuadrat / Bab 1">
+                    </div>
+                  </div>
+
+                  <div tabindex="0" role="region" aria-label="Tabel Input Nilai Siswa" class="table-wrapper mt-05">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>No</th>
+                          <th>NIS</th>
+                          <th>Nama Lengkap</th>
+                          <th>Nilai (0 - 100)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="score-editor-tbody"></tbody>
+                    </table>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. REKAP NILAI RAPOR & KKM -->
+        <section id="tab-rapor" class="tab-panel" hidden>
+          <div class="panel-header">
+            <h1>Rekap Nilai Rapor &amp; Ketuntasan KKM</h1>
+            <p class="muted">Perhitungan nilai akhir otomatis sesuai bobot persentase dan indikator ketuntasan KKM.</p>
+          </div>
+
+          <div class="card">
+            <search class="toolbar-grid-3">
+              <div class="field">
+                <label for="rapor-class-select">Kelas</label>
+                <select id="rapor-class-select"></select>
+              </div>
+              <div class="field">
+                <label for="rapor-ta-input">Tahun Ajaran</label>
+                <input type="text" id="rapor-ta-input" placeholder="2026/2027">
+              </div>
+              <div class="field">
+                <label for="rapor-sem-select">Semester</label>
+                <select id="rapor-sem-select">
+                  <option value="Ganjil">Ganjil</option>
+                  <option value="Genap">Genap</option>
+                </select>
+              </div>
+            </search>
+
+            <div id="rapor-formula-strip" class="summary-strip"></div>
+
+            <div class="export-bar">
+              <div id="rapor-stats-info" class="hint"></div>
+              <div class="toolbar-group">
+                <label for="rapor-paper-size" class="visually-hidden">Ukuran Kertas</label>
+                <select id="rapor-paper-size" class="select-sm">
+                  <option value="a4-p">A4 Portrait</option>
+                  <option value="f4-p">F4 / Folio Portrait</option>
+                  <option value="a4-l">A4 Landscape</option>
+                  <option value="f4-l">F4 / Folio Landscape</option>
+                </select>
+                <button type="button" id="btn-print-rapor" class="btn btn-secondary btn-sm">Cetak PDF</button>
+                <button type="button" id="btn-xlsx-rapor" class="btn btn-primary btn-sm">Ekspor Excel (.xlsx)</button>
+              </div>
+            </div>
+
+            <div tabindex="0" role="region" aria-label="Tabel Rekap Nilai Rapor" class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>NIS</th>
+                    <th>NISN</th>
+                    <th>Nama Lengkap</th>
+                    <th class="num">Rata LH</th>
+                    <th class="num">Rata UH</th>
+                    <th class="num">PTS</th>
+                    <th class="num">PAS</th>
+                    <th class="num">Nilai Akhir</th>
+                    <th>Ketuntasan</th>
+                  </tr>
+                </thead>
+                <tbody id="rapor-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== NATIVE MODAL DIALOGS ==================== -->
+  <!-- Dialog Kelas -->
+  <dialog id="dialog-class" closedby="any" aria-labelledby="dlg-class-title">
+    <form id="form-class" method="dialog">
+      <h1 id="dlg-class-title">Tambah Kelas</h1>
+      <input type="hidden" id="cls-id">
+      <div class="field">
+        <label for="cls-name">Nama Kelas <span aria-hidden="true">*</span></label>
+        <input type="text" id="cls-name" placeholder="Contoh: X IPA 1" autofocus required>
+      </div>
+      <div class="field">
+        <label for="cls-desc">Keterangan (Opsional)</label>
+        <input type="text" id="cls-desc" placeholder="Ruang / Wali Kelas">
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-class">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Kelas</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog Siswa -->
+  <dialog id="dialog-student" closedby="any" aria-labelledby="dlg-student-title">
+    <form id="form-student" method="dialog">
+      <h1 id="dlg-student-title">Tambah Siswa</h1>
+      <input type="hidden" id="std-id">
+      <div class="field">
+        <label for="std-nis">NIS (Teks — angka 0 di awal aman)</label>
+        <input type="text" id="std-nis" inputmode="numeric" placeholder="Contoh: 002314" autofocus>
+      </div>
+      <div class="field">
+        <label for="std-nisn">NISN (Teks — angka 0 di awal aman)</label>
+        <input type="text" id="std-nisn" inputmode="numeric" placeholder="Contoh: 0084512390">
+      </div>
+      <div class="field">
+        <label for="std-name">Nama Lengkap Siswa <span aria-hidden="true">*</span></label>
+        <input type="text" id="std-name" placeholder="Nama lengkap sesuai absen" required>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-student">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Siswa</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog Sesi Penilaian Baru (LH / UH) -->
+  <dialog id="dialog-session" closedby="any" aria-labelledby="dlg-session-title">
+    <form id="form-session" method="dialog">
+      <h1 id="dlg-session-title">Tambah Sesi Penilaian</h1>
+      <div class="field">
+        <label for="new-ass-date">Tanggal Penilaian <span aria-hidden="true">*</span></label>
+        <input type="date" id="new-ass-date" autofocus required>
+      </div>
+      <div class="field">
+        <label for="new-ass-desc">Deskripsi / Materi <span aria-hidden="true">*</span></label>
+        <input type="text" id="new-ass-desc" placeholder="Contoh: Bab 2 Trigonometri" required>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-session">Batal</button>
+        <button type="submit" class="btn btn-primary">Buat Sesi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog Konfirmasi Hapus -->
+  <dialog id="dialog-confirm" closedby="closerequest" aria-labelledby="dlg-confirm-title">
+    <h1 id="dlg-confirm-title">Konfirmasi Tindakan</h1>
+    <p id="dlg-confirm-msg" class="muted"></p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" class="btn btn-secondary" autofocus>Batal</button>
+      <button value="confirm" class="btn btn-danger">Ya, Lanjutkan</button>
+    </form>
+  </dialog>
+
+  <!-- ==================== AREA CETAK LAPORAN (PRINT ONLY) ==================== -->
+  <section id="print-area" aria-hidden="true"></section>
+</body>
+</html>
