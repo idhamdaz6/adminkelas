@@ -1,4 +1,6 @@
 :root {
+  --icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+  --icon-dash: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'><line x1='5' y1='12' x2='19' y2='12'></line></svg>");
   --bg: #f4f6fb;
   --surface: #ffffff;
   --surface-alt: #f8fafc;
@@ -497,6 +499,88 @@ th.num, td.num {
   min-height: 36px;
   padding: 0.3rem 0.5rem;
   text-align: end;
+}
+
+/* ==================== CUSTOM CHECKBOXES (BULK SELECTION) ==================== */
+th.col-check, td.col-check {
+  width: 44px;
+  padding: 0.15rem 0.35rem;
+  text-align: center;
+}
+
+.checkbox-hit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+
+input[type="checkbox"].checkbox-custom {
+  --checkbox-size: 1.15rem;
+  --checkbox-icon-size: 0.72rem;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  inline-size: var(--checkbox-size);
+  block-size: var(--checkbox-size);
+  width: var(--checkbox-size);
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 2px solid #64748b;
+  border-radius: 5px;
+  background: var(--surface);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+input[type="checkbox"].checkbox-custom::before {
+  content: "";
+  inline-size: var(--checkbox-icon-size);
+  block-size: var(--checkbox-icon-size);
+  background-color: currentColor;
+  -webkit-mask: var(--checkbox-icon) no-repeat center / contain;
+  mask: var(--checkbox-icon) no-repeat center / contain;
+  scale: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  input[type="checkbox"].checkbox-custom::before {
+    transition: scale 140ms ease;
+  }
+}
+
+input[type="checkbox"].checkbox-custom:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+  --checkbox-icon: var(--icon-check);
+}
+
+input[type="checkbox"].checkbox-custom:indeterminate {
+  background: var(--primary);
+  border-color: var(--primary);
+  --checkbox-icon: var(--icon-dash);
+}
+
+input[type="checkbox"].checkbox-custom:is(:checked, :indeterminate)::before {
+  scale: 1;
+}
+
+input[type="checkbox"].checkbox-custom:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"].checkbox-custom:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+tbody tr.row-selected td {
+  background: var(--primary-soft);
 }
 
 /* ==================== ATTENDANCE SEGMENTED RADIOS ==================== */

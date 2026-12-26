@@ -260,6 +260,8 @@
                   <button type="button" id="btn-download-template" class="btn btn-secondary btn-sm">Download Template Excel</button>
                   <label for="excel-file-input" class="btn btn-secondary btn-sm file-btn" id="lbl-import-excel">Import Excel/CSV</label>
                   <input type="file" id="excel-file-input" class="visually-hidden" accept=".xlsx,.xls,.csv">
+                  <button type="button" id="btn-delete-selected-students" class="btn btn-danger btn-sm" hidden>Hapus Terpilih (0)</button>
+                  <button type="button" id="btn-clear-class-students" class="btn btn-danger-outline btn-sm" disabled>Hapus Semua</button>
                   <button type="button" id="btn-add-student" class="btn btn-primary btn-sm">+ Tambah Siswa</button>
                 </div>
               </div>
@@ -273,6 +275,11 @@
                 <table>
                   <thead>
                     <tr>
+                      <th class="col-check">
+                        <label class="checkbox-hit" for="select-all-students">
+                          <input type="checkbox" id="select-all-students" class="checkbox-custom" aria-label="Pilih semua siswa yang tampil">
+                        </label>
+                      </th>
                       <th>No</th>
                       <th>NIS</th>
                       <th>NISN</th>

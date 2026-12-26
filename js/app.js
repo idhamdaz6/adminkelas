@@ -38,6 +38,7 @@ const state = {
   assessments: [],
   grades: [],
   selectedClassId: '',
+  selectedStudentIds: new Set(),
   activeGradeType: 'LH',
   selectedAssessmentId: '',
   filtersInitialized: false
@@ -268,6 +269,16 @@ function applyServerData(data, persist = true) {
     state.selectedClassId = state.classes[0]?.id || '';
   }
 
+  // Bersihkan ID siswa terpilih yang sudah tidak ada di kelas aktif
+  const validInClass = new Set(
+    state.students
+      .filter((s) => s.class_id === state.selectedClassId)
+      .map((s) => s.id)
+  );
+  state.selectedStudentIds.forEach((id) => {
+    if (!validInClass.has(id)) state.selectedStudentIds.delete(id);
+  });
+
   if (!state.filtersInitialized) {
     $('recap-att-ta').value = state.settings.tahun_ajaran || '';
     $('recap-att-sem').value = state.settings.semester || 'Ganjil';
@@ -430,6 +441,13 @@ function renderClassesAndStudents() {
     String(s.nisn).toLowerCase().includes(query)
   );
 
+  $('btn-clear-class-students').disabled = !hasClass || students.length === 0;
+  $('btn-clear-class-students').textContent = students.length > 0
+    ? `Hapus Semua (${students.length})`
+    : 'Hapus Semua';
+
+  updateBulkStudentToolbar(students, filtered);
+
   $('student-panel-count').textContent = activeClass
     ? `Total ${students.length} siswa terdaftar`
     : 'Tambahkan atau pilih kelas terlebih dahulu';
@@ -438,13 +456,28 @@ function renderClassesAndStudents() {
   tbody.innerHTML = '';
 
   if (!activeClass || filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="muted">${activeClass ? 'Belum ada data siswa yang cocok.' : 'Pilih kelas untuk melihat siswa.'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="muted">${activeClass ? 'Belum ada data siswa yang cocok.' : 'Pilih kelas untuk melihat siswa.'}</td></tr>`;
     return;
   }
 
   filtered.forEach((std, idx) => {
+    const isChecked = state.selectedStudentIds.has(std.id);
+    const chkId = `chk_std_${std.id}`;
     const tr = document.createElement('tr');
+    if (isChecked) tr.className = 'row-selected';
     tr.innerHTML = `
+      <td class="col-check">
+        <label class="checkbox-hit" for="${escapeHtml(chkId)}">
+          <input
+            type="checkbox"
+            id="${escapeHtml(chkId)}"
+            class="checkbox-custom student-row-check"
+            data-check-student="${escapeHtml(std.id)}"
+            aria-label="Pilih ${escapeHtml(std.nama_lengkap)}"
+            ${isChecked ? 'checked' : ''}
+          >
+        </label>
+      </td>
       <td>${idx + 1}</td>
       <td><code>${escapeHtml(std.nis || '-')}</code></td>
       <td><code>${escapeHtml(std.nisn || '-')}</code></td>
@@ -458,6 +491,48 @@ function renderClassesAndStudents() {
     `;
     tbody.appendChild(tr);
   });
+}
+
+function updateBulkStudentToolbar(allInClass, visibleList) {
+  const selectAllEl = $('select-all-students');
+  const delSelectedBtn = $('btn-delete-selected-students');
+
+  const validSet = new Set(allInClass.map((s) => s.id));
+  state.selectedStudentIds.forEach((id) => {
+    if (!validSet.has(id)) state.selectedStudentIds.delete(id);
+  });
+
+  const selectedCount = state.selectedStudentIds.size;
+  delSelectedBtn.hidden = selectedCount === 0;
+  delSelectedBtn.textContent = `Hapus Terpilih (${selectedCount})`;
+
+  if (!visibleList || visibleList.length === 0) {
+    selectAllEl.checked = false;
+    selectAllEl.indeterminate = false;
+    selectAllEl.disabled = true;
+    return;
+  }
+
+  selectAllEl.disabled = false;
+  const visibleCheckedCount = visibleList.filter((s) => state.selectedStudentIds.has(s.id)).length;
+  selectAllEl.checked = visibleCheckedCount === visibleList.length;
+  selectAllEl.indeterminate = visibleCheckedCount > 0 && visibleCheckedCount < visibleList.length;
+}
+
+async function deleteStudentsBatchWithFallback(ids) {
+  try {
+    return await apiPost('deleteStudentsBatch', { ids });
+  } catch (err) {
+    // Fallback kompatibilitas jika deployment Code.gs lama belum diperbarui
+    if (String(err.message || '').includes('tidak dikenali')) {
+      let lastRes = null;
+      for (const id of ids) {
+        lastRes = await apiPost('deleteStudent', { id });
+      }
+      return lastRes;
+    }
+    throw err;
+  }
 }
 
 function downloadExcelTemplate() {
@@ -1350,6 +1425,7 @@ function bindEvents() {
     state.token = '';
     state.filtersInitialized = false;
     state.selectedClassId = '';
+    state.selectedStudentIds.clear();
     state.selectedAssessmentId = '';
     showLoginView();
     showToast('Anda telah keluar.', 'info');
@@ -1458,6 +1534,7 @@ function bindEvents() {
     const selBtn = e.target.closest('[data-select-class]');
     if (selBtn) {
       state.selectedClassId = selBtn.dataset.selectClass;
+      state.selectedStudentIds.clear();
       renderAll();
       return;
     }
@@ -1531,6 +1608,101 @@ function bindEvents() {
     $('std-nisn').value = '';
     $('std-name').value = '';
     $('dialog-student').showModal();
+  });
+
+  $('students-tbody').addEventListener('change', (e) => {
+    const chk = e.target.closest('[data-check-student]');
+    if (!chk) return;
+    const sid = chk.dataset.checkStudent;
+    if (chk.checked) state.selectedStudentIds.add(sid);
+    else state.selectedStudentIds.delete(sid);
+    const tr = chk.closest('tr');
+    if (tr) tr.classList.toggle('row-selected', chk.checked);
+
+    const students = state.selectedClassId ? getStudentsByClass(state.selectedClassId) : [];
+    const query = $('student-search').value.trim().toLowerCase();
+    const filtered = students.filter((s) =>
+      !query ||
+      s.nama_lengkap.toLowerCase().includes(query) ||
+      String(s.nis).toLowerCase().includes(query) ||
+      String(s.nisn).toLowerCase().includes(query)
+    );
+    updateBulkStudentToolbar(students, filtered);
+  });
+
+  $('select-all-students').addEventListener('change', (e) => {
+    if (!state.selectedClassId) return;
+    const shouldCheck = e.target.checked;
+    const students = getStudentsByClass(state.selectedClassId);
+    const query = $('student-search').value.trim().toLowerCase();
+    const filtered = students.filter((s) =>
+      !query ||
+      s.nama_lengkap.toLowerCase().includes(query) ||
+      String(s.nis).toLowerCase().includes(query) ||
+      String(s.nisn).toLowerCase().includes(query)
+    );
+    filtered.forEach((s) => {
+      if (shouldCheck) state.selectedStudentIds.add(s.id);
+      else state.selectedStudentIds.delete(s.id);
+    });
+    renderClassesAndStudents();
+  });
+
+  $('btn-delete-selected-students').addEventListener('click', async () => {
+    const ids = [...state.selectedStudentIds];
+    if (ids.length === 0) return;
+    const cls = state.classes.find((c) => c.id === state.selectedClassId);
+    const ok = await confirmAction(
+      'Hapus Siswa Terpilih',
+      `Hapus ${ids.length} siswa terpilih dari kelas "${cls?.nama_kelas || ''}" beserta seluruh riwayat absensi dan nilainya?`
+    );
+    if (!ok) return;
+
+    setLoading(true, `Menghapus ${ids.length} siswa terpilih...`);
+    try {
+      const res = await deleteStudentsBatchWithFallback(ids);
+      state.selectedStudentIds.clear();
+      if (res?.data) applyServerData(res.data);
+      showToast(`Berhasil menghapus ${ids.length} siswa terpilih.`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  $('btn-clear-class-students').addEventListener('click', async () => {
+    if (!state.selectedClassId) return;
+    const cls = state.classes.find((c) => c.id === state.selectedClassId);
+    const students = getStudentsByClass(state.selectedClassId);
+    if (!cls || students.length === 0) return;
+
+    const ok = await confirmAction(
+      'Kosongkan Seluruh Siswa Kelas Ini',
+      `Hapus SELURUH ${students.length} siswa pada kelas "${cls.nama_kelas}" beserta riwayat absensi dan nilainya? (Nama kelas "${cls.nama_kelas}" tetap dipertahankan).`
+    );
+    if (!ok) return;
+
+    setLoading(true, `Menghapus seluruh siswa kelas ${cls.nama_kelas}...`);
+    try {
+      let res;
+      try {
+        res = await apiPost('deleteStudentsByClass', { class_id: cls.id });
+      } catch (err) {
+        if (String(err.message || '').includes('tidak dikenali')) {
+          res = await deleteStudentsBatchWithFallback(students.map((s) => s.id));
+        } else {
+          throw err;
+        }
+      }
+      state.selectedStudentIds.clear();
+      if (res?.data) applyServerData(res.data);
+      showToast(`Seluruh siswa pada kelas ${cls.nama_kelas} berhasil dihapus.`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
   });
 
   $('students-tbody').addEventListener('click', async (e) => {

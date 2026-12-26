@@ -116,6 +116,12 @@ function doPost(e) {
       case 'deleteStudent':
         result = handleDeleteStudent_(body.id);
         break;
+      case 'deleteStudentsBatch':
+        result = handleDeleteStudentsBatch_(body.ids || []);
+        break;
+      case 'deleteStudentsByClass':
+        result = handleDeleteStudentsByClass_(body.class_id);
+        break;
       case 'importStudents':
         result = handleImportStudents_(body.class_id, body.students || []);
         break;
@@ -489,19 +495,55 @@ function handleSaveStudent_(payload) {
 function handleDeleteStudent_(studentId) {
   const id = String(studentId || '').trim();
   if (!id) throw new Error('ID siswa tidak valid.');
+  return handleDeleteStudentsBatch_([id]);
+}
+
+function handleDeleteStudentsBatch_(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    throw new Error('Tidak ada siswa yang dipilih untuk dihapus.');
+  }
+  const idMap = {};
+  let countReq = 0;
+  ids.forEach(function(raw) {
+    const clean = String(raw || '').trim();
+    if (clean && !idMap[clean]) {
+      idMap[clean] = true;
+      countReq++;
+    }
+  });
+  if (countReq === 0) throw new Error('Daftar ID siswa kosong.');
 
   const stdSheet = getSheet_('Students');
   const attSheet = getSheet_('Attendance');
   const grdSheet = getSheet_('Grades');
 
-  writeRows_(stdSheet, SHEETS_SCHEMA.Students,
-    readRows_(stdSheet, SHEETS_SCHEMA.Students).filter(function(r) { return r.id !== id; }));
-  writeRows_(attSheet, SHEETS_SCHEMA.Attendance,
-    readRows_(attSheet, SHEETS_SCHEMA.Attendance).filter(function(r) { return r.student_id !== id; }));
-  writeRows_(grdSheet, SHEETS_SCHEMA.Grades,
-    readRows_(grdSheet, SHEETS_SCHEMA.Grades).filter(function(r) { return r.student_id !== id; }));
+  const allStudents = readRows_(stdSheet, SHEETS_SCHEMA.Students);
+  const remainingStudents = allStudents.filter(function(r) { return !idMap[r.id]; });
+  const deletedCount = allStudents.length - remainingStudents.length;
 
-  return { deleted: true };
+  writeRows_(stdSheet, SHEETS_SCHEMA.Students, remainingStudents);
+  writeRows_(attSheet, SHEETS_SCHEMA.Attendance,
+    readRows_(attSheet, SHEETS_SCHEMA.Attendance).filter(function(r) { return !idMap[r.student_id]; }));
+  writeRows_(grdSheet, SHEETS_SCHEMA.Grades,
+    readRows_(grdSheet, SHEETS_SCHEMA.Grades).filter(function(r) { return !idMap[r.student_id]; }));
+
+  return { deleted: deletedCount };
+}
+
+function handleDeleteStudentsByClass_(classId) {
+  const cid = String(classId || '').trim();
+  if (!cid) throw new Error('ID kelas tidak valid.');
+
+  const stdSheet = getSheet_('Students');
+  const allStudents = readRows_(stdSheet, SHEETS_SCHEMA.Students);
+  const targetIds = allStudents
+    .filter(function(r) { return r.class_id === cid; })
+    .map(function(r) { return r.id; });
+
+  if (targetIds.length === 0) {
+    return { deleted: 0 };
+  }
+  return handleDeleteStudentsBatch_(targetIds);
 }
 
 function handleImportStudents_(classId, incomingList) {

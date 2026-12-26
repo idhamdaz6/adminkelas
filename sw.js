@@ -2,7 +2,7 @@
  * AdminKelas Service Worker (PWA App Shell & Offline Cache)
  */
 
-const CACHE_NAME = 'adminkelas-pwa-v1';
+const CACHE_NAME = 'adminkelas-pwa-v2';
 const APP_SHELL = [
   './',
   './index.html',
