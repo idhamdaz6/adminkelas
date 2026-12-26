@@ -8,7 +8,8 @@ const DEFAULT_GAS_URL = '';
 
 const STORAGE_KEYS = {
   GAS_URL: 'adminkelas_gas_url',
-  TOKEN: 'adminkelas_session_token'
+  TOKEN: 'adminkelas_session_token',
+  CACHE_DATA: 'adminkelas_cached_data'
 };
 
 const state = {
@@ -205,6 +206,10 @@ async function apiGet(action, extraParams = {}) {
     handleAuthExpiry(json.error);
     throw new Error(json.error || 'Permintaan GET gagal.');
   }
+  if (json.token) {
+    state.token = json.token;
+    localStorage.setItem(STORAGE_KEYS.TOKEN, json.token);
+  }
   return json;
 }
 
@@ -227,12 +232,17 @@ async function apiPost(action, payload = {}) {
     handleAuthExpiry(json.error);
     throw new Error(json.error || 'Permintaan POST gagal.');
   }
+  if (json.token) {
+    state.token = json.token;
+    localStorage.setItem(STORAGE_KEYS.TOKEN, json.token);
+  }
   return json;
 }
 
 function handleAuthExpiry(errMsg) {
   if (String(errMsg || '').startsWith('UNAUTHORIZED:')) {
     localStorage.removeItem(STORAGE_KEYS.TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.CACHE_DATA);
     state.token = '';
     showLoginView();
   }
@@ -240,8 +250,13 @@ function handleAuthExpiry(errMsg) {
 
 /* ==================== STATE HYDRATION & NAVIGATION ==================== */
 
-function applyServerData(data) {
+function applyServerData(data, persist = true) {
   if (!data) return;
+  if (persist) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.CACHE_DATA, JSON.stringify(data));
+    } catch (_) {}
+  }
   state.settings = { ...state.settings, ...(data.settings || {}) };
   state.classes = Array.isArray(data.classes) ? data.classes : [];
   state.students = Array.isArray(data.students) ? data.students : [];
@@ -1331,6 +1346,7 @@ function bindEvents() {
 
   $('btn-logout').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEYS.TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.CACHE_DATA);
     state.token = '';
     state.filtersInitialized = false;
     state.selectedClassId = '';
@@ -1807,7 +1823,23 @@ function bindEvents() {
   $('btn-xlsx-rapor').addEventListener('click', exportRaporXlsx);
 }
 
+function registerPwaServiceWorker() {
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+function readCachedData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CACHE_DATA);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function initApp() {
+  registerPwaServiceWorker();
   if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
     $('toast-region').setAttribute('popover', 'manual');
   }
@@ -1825,15 +1857,40 @@ async function initApp() {
   if (savedUrl && savedToken) {
     state.gasUrl = savedUrl;
     state.token = savedToken;
-    setLoading(true, 'Memulihkan sesi & menyinkronkan data...');
-    try {
-      const res = await apiGet('loadAll');
-      showAppView();
-      applyServerData(res.data);
-    } catch (_) {
-      showLoginView();
-    } finally {
-      setLoading(false);
+    const cachedData = readCachedData();
+
+    // Langsung masuk ke aplikasi tanpa menampilkan layar login
+    showAppView();
+
+    if (cachedData) {
+      applyServerData(cachedData, false);
+      const syncBtn = $('btn-sync');
+      syncBtn.textContent = 'Menyinkronkan...';
+      syncBtn.disabled = true;
+      try {
+        const res = await apiGet('loadAll');
+        applyServerData(res.data, true);
+      } catch (err) {
+        if (!String(err.message || '').startsWith('UNAUTHORIZED:')) {
+          showToast('Offline: menampilkan data terakhir yang tersimpan di perangkat.', 'info');
+        }
+      } finally {
+        syncBtn.textContent = 'Sinkronkan';
+        syncBtn.disabled = false;
+      }
+    } else {
+      setLoading(true, 'Memulihkan sesi & menyinkronkan data...');
+      try {
+        const res = await apiGet('loadAll');
+        applyServerData(res.data, true);
+      } catch (err) {
+        if (!String(err.message || '').startsWith('UNAUTHORIZED:')) {
+          showLoginView();
+          showToast('Gagal terhubung ke server. Periksa koneksi internet Anda.', 'error');
+        }
+      } finally {
+        setLoading(false);
+      }
     }
   } else {
     showLoginView();

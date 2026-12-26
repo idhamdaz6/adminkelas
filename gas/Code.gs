@@ -31,7 +31,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const DEFAULT_INITIAL_PIN = '123456';
-const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
+const TOKEN_TTL_MS = 180 * 24 * 60 * 60 * 1000; // 180 hari (otomatis diperpanjang tiap sinkronisasi)
 
 function doGet(e) {
   try {
@@ -49,7 +49,11 @@ function doGet(e) {
 
     if (action === 'loadAll') {
       requireAuth_(params.token);
-      return jsonResponse_({ ok: true, data: getAllData_() });
+      return jsonResponse_({
+        ok: true,
+        token: createToken_(getAppPin_()),
+        data: getAllData_()
+      });
     }
 
     return jsonResponse_({ ok: false, error: 'Action GET tidak dikenali: ' + action });
@@ -82,7 +86,11 @@ function doPost(e) {
     requireAuth_(body.token);
 
     if (action === 'loadAll') {
-      return jsonResponse_({ ok: true, data: getAllData_() });
+      return jsonResponse_({
+        ok: true,
+        token: createToken_(getAppPin_()),
+        data: getAllData_()
+      });
     }
 
     lock = LockService.getScriptLock();
@@ -130,7 +138,11 @@ function doPost(e) {
         throw new Error('Action POST tidak dikenali: ' + action);
     }
 
-    return jsonResponse_({ ok: true, result: result, data: getAllData_() });
+    const refreshedToken = (action === 'changePin' && result && result.token)
+      ? result.token
+      : createToken_(getAppPin_());
+
+    return jsonResponse_({ ok: true, token: refreshedToken, result: result, data: getAllData_() });
   } catch (err) {
     return jsonResponse_({ ok: false, error: err.message || String(err) });
   } finally {

@@ -3,7 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AdminKelas">
   <title>AdminKelas — Sistem Administrasi Absensi &amp; Penilaian</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/styles.css">
   <style id="print-page-style">
     @page { size: 210mm 297mm; margin: 12mm 15mm; }
@@ -27,7 +35,7 @@
   </div>
 
   <!-- ==================== VIEW LOGIN ==================== -->
-  <main id="login-view" class="login-wrapper">
+  <main id="login-view" class="login-wrapper" hidden>
     <section class="login-card" aria-labelledby="login-heading">
       <div class="brand-badge" aria-hidden="true">AK</div>
       <h1 id="login-heading">Administrasi Kelas</h1>

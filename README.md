@@ -6,12 +6,15 @@ Aplikasi web statis (HTML5, CSS3, Vanilla JS) untuk **GitHub Pages** yang terint
 
 ```text
 adminkelas/
-├── index.html        # Halaman utama SPA (siap di-host di GitHub Pages)
-├── panduan.html      # Halaman tutorial lengkap bergambar + tombol salin Code.gs 1-klik
+├── index.html             # Halaman utama SPA & PWA (siap di-host di GitHub Pages)
+├── panduan.html           # Halaman tutorial lengkap bergambar + tombol salin Code.gs 1-klik
+├── manifest.webmanifest   # Web App Manifest (installable PWA Android, iOS, & Desktop)
+├── sw.js                  # Service Worker (offline cache App Shell & SheetJS)
 ├── assets/
-│   └── tutorial/     # Screenshot tampilan aplikasi untuk halaman panduan
+│   ├── icons/             # Ikon PWA (192x192, 512x512, maskable, apple-touch-icon, favicon)
+│   └── tutorial/          # Screenshot tampilan aplikasi untuk halaman panduan
 ├── css/
-│   └── styles.css    # Styling responsif Desktop/HP + Print CSS A4/F4 resmi
+│   └── styles.css         # Styling responsif Desktop/HP + Print CSS A4/F4 resmi
 ├── js/
 │   └── app.js        # Logika frontend, koneksi GAS CORS-safe, SheetJS Import/Export
 ├── gas/
