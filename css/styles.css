@@ -718,6 +718,22 @@ dialog {
   box-shadow: 0 20px 35px rgba(15, 23, 42, 0.2);
 }
 
+dialog.dialog-wide {
+  width: min(94vw, 560px);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 84px;
+  line-height: 1.45;
+}
+
+.journal-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-inline-size: 440px;
+}
+
 dialog:modal {
   overscroll-behavior: contain;
 }

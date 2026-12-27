@@ -22,9 +22,9 @@ adminkelas/
 └── README.md         # Dokumentasi struktur database & panduan deploy
 ```
 
-## 1. Desain Struktur Google Sheets (6 Tab)
+## 1. Desain Struktur Google Sheets (7 Tab)
 
-`Code.gs` otomatis membuat keenam tab beserta header dan format teks `@` (Plain Text) saat pertama kali dijalankan sehingga angka `0` di awal **NIS**, **NISN**, dan **NIP** 18 digit tidak pernah terpotong:
+`Code.gs` otomatis membuat ketujuh tab beserta header dan format teks `@` (Plain Text) saat pertama kali dijalankan sehingga angka `0` di awal **NIS**, **NISN**, dan **NIP** 18 digit tidak pernah terpotong:
 
 | Nama Tab | Header Kolom |
 | :--- | :--- |
@@ -34,6 +34,7 @@ adminkelas/
 | `Attendance` | `id` \| `class_id` \| `student_id` \| `tanggal` \| `tahun_ajaran` \| `semester` \| `status` \| `updated_at` |
 | `Assessments` | `id` \| `class_id` \| `tahun_ajaran` \| `semester` \| `tipe` \| `judul` \| `deskripsi` \| `tanggal` \| `created_at` |
 | `Grades` | `id` \| `assessment_id` \| `class_id` \| `student_id` \| `nilai` \| `updated_at` |
+| `Journals` | `id` \| `class_id` \| `tahun_ajaran` \| `semester` \| `tanggal` \| `materi` \| `keterangan` \| `created_at` \| `updated_at` |
 
 ## 2. Panduan Deploy Google Apps Script
 

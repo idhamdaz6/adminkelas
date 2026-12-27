@@ -1,6 +1,6 @@
 /**
  * AdminKelas - Backend Google Apps Script (Web App API)
- * Database: Google Sheets (6 Tab Otomatis: Settings, Classes, Students, Attendance, Assessments, Grades)
+ * Database: Google Sheets (7 Tab Otomatis: Settings, Classes, Students, Attendance, Assessments, Grades, Journals)
  */
 
 const SHEETS_SCHEMA = {
@@ -9,7 +9,8 @@ const SHEETS_SCHEMA = {
   Students: ['id', 'class_id', 'nis', 'nisn', 'nama_lengkap', 'created_at'],
   Attendance: ['id', 'class_id', 'student_id', 'tanggal', 'tahun_ajaran', 'semester', 'status', 'updated_at'],
   Assessments: ['id', 'class_id', 'tahun_ajaran', 'semester', 'tipe', 'judul', 'deskripsi', 'tanggal', 'created_at'],
-  Grades: ['id', 'assessment_id', 'class_id', 'student_id', 'nilai', 'updated_at']
+  Grades: ['id', 'assessment_id', 'class_id', 'student_id', 'nilai', 'updated_at'],
+  Journals: ['id', 'class_id', 'tahun_ajaran', 'semester', 'tanggal', 'materi', 'keterangan', 'created_at', 'updated_at']
 };
 
 const DEFAULT_SETTINGS = {
@@ -139,6 +140,12 @@ function doPost(e) {
         break;
       case 'deleteAssessment':
         result = handleDeleteAssessment_(body.id);
+        break;
+      case 'saveJournal':
+        result = handleSaveJournal_(body.payload || {});
+        break;
+      case 'deleteJournal':
+        result = handleDeleteJournal_(body.id);
         break;
       default:
         throw new Error('Action POST tidak dikenali: ' + action);
@@ -350,7 +357,8 @@ function getAllData_() {
     students: readRows_(getSheet_('Students'), SHEETS_SCHEMA.Students),
     attendance: readRows_(getSheet_('Attendance'), SHEETS_SCHEMA.Attendance),
     assessments: readRows_(getSheet_('Assessments'), SHEETS_SCHEMA.Assessments),
-    grades: readRows_(getSheet_('Grades'), SHEETS_SCHEMA.Grades)
+    grades: readRows_(getSheet_('Grades'), SHEETS_SCHEMA.Grades),
+    journals: readRows_(getSheet_('Journals'), SHEETS_SCHEMA.Journals)
   };
 }
 
@@ -437,6 +445,7 @@ function handleDeleteClass_(classId) {
   const attSheet = getSheet_('Attendance');
   const assSheet = getSheet_('Assessments');
   const grdSheet = getSheet_('Grades');
+  const jrnSheet = getSheet_('Journals');
 
   writeRows_(clsSheet, SHEETS_SCHEMA.Classes,
     readRows_(clsSheet, SHEETS_SCHEMA.Classes).filter(function(r) { return r.id !== id; }));
@@ -448,6 +457,8 @@ function handleDeleteClass_(classId) {
     readRows_(assSheet, SHEETS_SCHEMA.Assessments).filter(function(r) { return r.class_id !== id; }));
   writeRows_(grdSheet, SHEETS_SCHEMA.Grades,
     readRows_(grdSheet, SHEETS_SCHEMA.Grades).filter(function(r) { return r.class_id !== id; }));
+  writeRows_(jrnSheet, SHEETS_SCHEMA.Journals,
+    readRows_(jrnSheet, SHEETS_SCHEMA.Journals).filter(function(r) { return r.class_id !== id; }));
 
   return { deleted: true };
 }
@@ -790,6 +801,67 @@ function handleDeleteAssessment_(assessmentId) {
   writeRows_(grdSheet, SHEETS_SCHEMA.Grades,
     readRows_(grdSheet, SHEETS_SCHEMA.Grades).filter(function(g) { return g.assessment_id !== id; }));
 
+  return { deleted: true };
+}
+
+function handleSaveJournal_(payload) {
+  const classId = String(payload.class_id || '').trim();
+  const tahunAjaran = String(payload.tahun_ajaran || '').trim();
+  const semester = String(payload.semester || '').trim();
+  const tanggal = String(payload.tanggal || '').trim();
+  const materi = String(payload.materi || '').trim();
+  const keterangan = String(payload.keterangan || '').trim();
+  const id = String(payload.id || '').trim();
+
+  if (!classId) throw new Error('Kelas jurnal wajib dipilih.');
+  if (!tanggal || !/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) {
+    throw new Error('Tanggal jurnal wajib diisi (YYYY-MM-DD).');
+  }
+  if (!materi) throw new Error('Deskripsi materi pembelajaran wajib diisi.');
+
+  const sheet = getSheet_('Journals');
+  const journals = readRows_(sheet, SHEETS_SCHEMA.Journals);
+  const now = new Date().toISOString();
+
+  if (id) {
+    const idx = journals.findIndex(function(j) { return j.id === id; });
+    if (idx === -1) throw new Error('Catatan jurnal tidak ditemukan.');
+    journals[idx].class_id = classId;
+    journals[idx].tahun_ajaran = tahunAjaran || journals[idx].tahun_ajaran;
+    journals[idx].semester = semester || journals[idx].semester;
+    journals[idx].tanggal = tanggal;
+    journals[idx].materi = materi;
+    journals[idx].keterangan = keterangan;
+    journals[idx].updated_at = now;
+  } else {
+    journals.push({
+      id: makeId_('jrn'),
+      class_id: classId,
+      tahun_ajaran: tahunAjaran,
+      semester: semester,
+      tanggal: tanggal,
+      materi: materi,
+      keterangan: keterangan,
+      created_at: now,
+      updated_at: now
+    });
+  }
+
+  journals.sort(function(a, b) {
+    if (a.class_id !== b.class_id) return a.class_id.localeCompare(b.class_id);
+    return a.tanggal.localeCompare(b.tanggal) || a.created_at.localeCompare(b.created_at);
+  });
+  writeRows_(sheet, SHEETS_SCHEMA.Journals, journals);
+  return { saved: true };
+}
+
+function handleDeleteJournal_(journalId) {
+  const id = String(journalId || '').trim();
+  if (!id) throw new Error('ID jurnal tidak valid.');
+
+  const sheet = getSheet_('Journals');
+  writeRows_(sheet, SHEETS_SCHEMA.Journals,
+    readRows_(sheet, SHEETS_SCHEMA.Journals).filter(function(j) { return j.id !== id; }));
   return { deleted: true };
 }
 

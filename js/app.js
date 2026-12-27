@@ -37,6 +37,7 @@ const state = {
   attendance: [],
   assessments: [],
   grades: [],
+  journals: [],
   selectedClassId: '',
   selectedStudentIds: new Set(),
   activeGradeType: 'LH',
@@ -264,6 +265,7 @@ function applyServerData(data, persist = true) {
   state.attendance = Array.isArray(data.attendance) ? data.attendance : [];
   state.assessments = Array.isArray(data.assessments) ? data.assessments : [];
   state.grades = Array.isArray(data.grades) ? data.grades : [];
+  state.journals = Array.isArray(data.journals) ? data.journals : [];
 
   if (!state.selectedClassId || !state.classes.some((c) => c.id === state.selectedClassId)) {
     state.selectedClassId = state.classes[0]?.id || '';
@@ -286,6 +288,8 @@ function applyServerData(data, persist = true) {
     $('grd-sem-select').value = state.settings.semester || 'Ganjil';
     $('rapor-ta-input').value = state.settings.tahun_ajaran || '';
     $('rapor-sem-select').value = state.settings.semester || 'Ganjil';
+    $('jrn-ta-input').value = state.settings.tahun_ajaran || '';
+    $('jrn-sem-select').value = state.settings.semester || 'Ganjil';
     state.filtersInitialized = true;
   }
 
@@ -309,6 +313,7 @@ function renderAll() {
   renderClassesAndStudents();
   renderAttendanceInput();
   renderAttendanceRecap();
+  renderJournals();
   renderGradesWorkspace();
   renderRaporRecap();
 }
@@ -320,7 +325,7 @@ function renderTopbar() {
 }
 
 function populateClassSelects() {
-  const selectIds = ['att-class-select', 'recap-att-class', 'grd-class-select', 'rapor-class-select'];
+  const selectIds = ['att-class-select', 'recap-att-class', 'jrn-class-select', 'grd-class-select', 'rapor-class-select'];
   selectIds.forEach((id) => {
     const sel = $(id);
     const prev = sel.value || state.selectedClassId;
@@ -346,6 +351,7 @@ function populateClassSelects() {
   });
 
   if (!$('recap-att-ta').value) $('recap-att-ta').value = state.settings.tahun_ajaran;
+  if (!$('jrn-ta-input').value) $('jrn-ta-input').value = state.settings.tahun_ajaran;
   if (!$('grd-ta-input').value) $('grd-ta-input').value = state.settings.tahun_ajaran;
   if (!$('rapor-ta-input').value) $('rapor-ta-input').value = state.settings.tahun_ajaran;
 }
@@ -1198,7 +1204,16 @@ function printRaporReport() {
   window.print();
 }
 
-function exportReportToXlsx({ filename, sheetName, title, metaLine, headers, dataRows }) {
+function exportReportToXlsx({
+  filename,
+  sheetName,
+  title,
+  metaLine,
+  headers,
+  dataRows,
+  textCols = ['B', 'C'],
+  colWidths = null
+}) {
   if (typeof XLSX === 'undefined') {
     showToast('Library SheetJS belum siap.', 'error');
     return;
@@ -1206,7 +1221,7 @@ function exportReportToXlsx({ filename, sheetName, title, metaLine, headers, dat
   const s = state.settings;
   const kota = s.kota_ttd || '................';
   const tglCetak = formatTanggalIndo(todayISO());
-  const rightCol = Math.max(headers.length - 3, 4);
+  const rightCol = Math.max(headers.length - 3, Math.min(headers.length - 1, 2));
 
   const aoa = [
     [(s.pemda || 'PEMERINTAH DAERAH').toUpperCase()],
@@ -1247,10 +1262,10 @@ function exportReportToXlsx({ filename, sheetName, title, metaLine, headers, dat
     { s: { r: 3, c: 0 }, e: { r: 3, c: lastColIdx } }
   ];
 
-  // Pastikan kolom NIS (indeks 1) & NISN (indeks 2) serta baris NIP tetap bertipe string 's'
+  // Pastikan kolom teks khusus (seperti NIS/NISN atau Tanggal) serta baris NIP tetap bertipe string 's'
   for (let i = 0; i < dataRows.length; i++) {
     const rowIdx = 6 + i;
-    ['B', 'C'].forEach((colLetter) => {
+    textCols.forEach((colLetter) => {
       const ref = `${colLetter}${rowIdx + 1}`;
       if (ws[ref]) {
         ws[ref].t = 's';
@@ -1267,7 +1282,7 @@ function exportReportToXlsx({ filename, sheetName, title, metaLine, headers, dat
     }
   });
 
-  ws['!cols'] = [
+  ws['!cols'] = colWidths || [
     { wch: 5 }, { wch: 15 }, { wch: 16 }, { wch: 32 },
     ...headers.slice(4).map(() => ({ wch: 13 }))
   ];
@@ -1275,6 +1290,128 @@ function exportReportToXlsx({ filename, sheetName, title, metaLine, headers, dat
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, sheetName);
   XLSX.writeFile(wb, filename);
+}
+
+/* ==================== 7B. JURNAL PEMBELAJARAN (PER KELAS) ==================== */
+
+function getFilteredJournals() {
+  const classId = $('jrn-class-select').value;
+  const ta = $('jrn-ta-input').value.trim();
+  const sem = $('jrn-sem-select').value;
+  const query = $('jrn-search').value.trim().toLowerCase();
+
+  const rows = state.journals
+    .filter((j) => {
+      if (j.class_id !== classId) return false;
+      if (ta && j.tahun_ajaran && j.tahun_ajaran !== ta) return false;
+      if (sem && sem !== 'ALL' && j.semester && j.semester !== sem) return false;
+      if (query) {
+        const hay = `${j.tanggal} ${j.materi} ${j.keterangan}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+
+  return { classId, ta: ta || state.settings.tahun_ajaran, sem, rows };
+}
+
+function renderJournals() {
+  const { classId, ta, sem, rows } = getFilteredJournals();
+  const cls = state.classes.find((c) => c.id === classId);
+  $('btn-add-journal').disabled = !cls;
+
+  const semLabel = sem === 'ALL' ? 'Semua Semester' : `Semester ${sem}`;
+  $('jrn-stats-info').textContent = cls
+    ? `Kelas ${cls.nama_kelas} • TA ${ta} (${semLabel}) • ${rows.length} catatan jurnal`
+    : 'Buat atau pilih kelas terlebih dahulu.';
+
+  const tbody = $('journals-tbody');
+  tbody.innerHTML = '';
+
+  if (!cls || rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted">${cls ? 'Belum ada catatan jurnal pembelajaran untuk kelas dan filter ini.' : 'Pilih kelas untuk melihat jurnal pembelajaran.'}</td></tr>`;
+    return;
+  }
+
+  rows.forEach((j, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td style="white-space:nowrap"><strong>${escapeHtml(formatTanggalIndo(j.tanggal))}</strong><div class="hint">${escapeHtml(j.tanggal)}</div></td>
+      <td><div class="journal-text">${escapeHtml(j.materi)}</div></td>
+      <td><div class="journal-text muted">${escapeHtml(j.keterangan || '-')}</div></td>
+      <td>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary btn-sm" data-edit-journal="${escapeHtml(j.id)}">Edit</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" data-del-journal="${escapeHtml(j.id)}">Hapus</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function printJournalReport() {
+  const { classId, ta, sem, rows } = getFilteredJournals();
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls || rows.length === 0) {
+    showToast('Tidak ada catatan jurnal untuk dicetak.', 'error');
+    return;
+  }
+
+  const s = state.settings;
+  applyPrintPaperSize($('jrn-paper-size').value);
+  const rowsHtml = rows.map((j, idx) => `
+    <tr>
+      <td style="text-align:center;width:5%">${idx + 1}</td>
+      <td style="white-space:nowrap;width:19%">${escapeHtml(formatTanggalIndo(j.tanggal))}</td>
+      <td style="white-space:pre-wrap;width:44%">${escapeHtml(j.materi)}</td>
+      <td style="white-space:pre-wrap;width:32%">${escapeHtml(j.keterangan || '-')}</td>
+    </tr>
+  `).join('');
+
+  $('print-area').innerHTML = buildPrintDocumentHtml({
+    title: 'JURNAL PEMBELAJARAN GURU',
+    metaLeft: [
+      ['Mata Pelajaran', s.mapel || '-'],
+      ['Kelas', cls.nama_kelas]
+    ],
+    metaRight: [
+      ['Tahun Ajaran', ta],
+      ['Semester', sem === 'ALL' ? 'Ganjil & Genap' : sem]
+    ],
+    tableHeaders: ['No', 'Tanggal', 'Materi / Deskripsi Pembelajaran', 'Keterangan Lainnya'],
+    tableRowsHtml: rowsHtml
+  });
+  window.print();
+}
+
+function exportJournalXlsx() {
+  const { classId, ta, sem, rows } = getFilteredJournals();
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls || rows.length === 0) {
+    showToast('Tidak ada catatan jurnal untuk diekspor.', 'error');
+    return;
+  }
+
+  const s = state.settings;
+  const semLabel = sem === 'ALL' ? 'Semua_Semester' : sem;
+  exportReportToXlsx({
+    filename: `Jurnal_Pembelajaran_${cls.nama_kelas.replace(/\s+/g, '_')}_${semLabel}.xlsx`,
+    sheetName: 'Jurnal_Pembelajaran',
+    title: 'JURNAL PEMBELAJARAN GURU',
+    metaLine: `Mapel: ${s.mapel || '-'} | Kelas: ${cls.nama_kelas} | TA: ${ta} (${sem === 'ALL' ? 'Ganjil & Genap' : sem})`,
+    headers: ['No', 'Tanggal', 'Materi / Deskripsi Pembelajaran', 'Keterangan Lainnya'],
+    dataRows: rows.map((j, idx) => [
+      idx + 1,
+      formatTanggalIndo(j.tanggal),
+      j.materi,
+      j.keterangan || '-'
+    ]),
+    textCols: ['B'],
+    colWidths: [{ wch: 6 }, { wch: 22 }, { wch: 48 }, { wch: 38 }]
+  });
 }
 
 function exportAttendanceXlsx() {
@@ -1489,6 +1626,8 @@ function bindEvents() {
       $('grd-sem-select').value = payload.semester;
       $('rapor-ta-input').value = payload.tahun_ajaran;
       $('rapor-sem-select').value = payload.semester;
+      $('jrn-ta-input').value = payload.tahun_ajaran;
+      $('jrn-sem-select').value = payload.semester;
       applyServerData(res.data);
       showToast('Pengaturan identitas & bobot berhasil disimpan.', 'success');
     } catch (err) {
@@ -1993,6 +2132,90 @@ function bindEvents() {
   });
   $('btn-print-rapor').addEventListener('click', printRaporReport);
   $('btn-xlsx-rapor').addEventListener('click', exportRaporXlsx);
+
+  // Jurnal Pembelajaran (Per Kelas)
+  ['jrn-class-select', 'jrn-ta-input', 'jrn-sem-select', 'jrn-search'].forEach((id) => {
+    $(id).addEventListener('change', renderJournals);
+    $(id).addEventListener('input', renderJournals);
+  });
+  $('btn-print-journal').addEventListener('click', printJournalReport);
+  $('btn-xlsx-journal').addEventListener('click', exportJournalXlsx);
+
+  $('btn-add-journal').addEventListener('click', () => {
+    const classId = $('jrn-class-select').value;
+    if (!classId) return;
+    const cls = state.classes.find((c) => c.id === classId);
+    $('dlg-journal-title').textContent = `Tambah Jurnal — ${cls ? cls.nama_kelas : ''}`;
+    $('jrn-id').value = '';
+    $('jrn-date').value = todayISO();
+    $('jrn-materi').value = '';
+    $('jrn-keterangan').value = '';
+    $('dialog-journal').showModal();
+  });
+
+  $('journals-tbody').addEventListener('click', async (e) => {
+    const editBtn = e.target.closest('[data-edit-journal]');
+    if (editBtn) {
+      const j = state.journals.find((item) => item.id === editBtn.dataset.editJournal);
+      if (!j) return;
+      const cls = state.classes.find((c) => c.id === j.class_id);
+      $('dlg-journal-title').textContent = `Edit Jurnal — ${cls ? cls.nama_kelas : ''}`;
+      $('jrn-id').value = j.id;
+      $('jrn-date').value = j.tanggal || todayISO();
+      $('jrn-materi').value = j.materi || '';
+      $('jrn-keterangan').value = j.keterangan || '';
+      $('dialog-journal').showModal();
+      return;
+    }
+    const delBtn = e.target.closest('[data-del-journal]');
+    if (delBtn) {
+      const j = state.journals.find((item) => item.id === delBtn.dataset.delJournal);
+      if (!j) return;
+      const ok = await confirmAction('Hapus Jurnal Pembelajaran', `Hapus catatan jurnal tanggal ${formatTanggalIndo(j.tanggal)}?`);
+      if (!ok) return;
+      setLoading(true, 'Menghapus catatan jurnal...');
+      try {
+        const res = await apiPost('deleteJournal', { id: j.id });
+        applyServerData(res.data);
+        showToast('Catatan jurnal berhasil dihapus.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+  });
+
+  $('form-journal').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const classId = $('jrn-class-select').value;
+    const ta = $('jrn-ta-input').value.trim() || state.settings.tahun_ajaran;
+    const selSem = $('jrn-sem-select').value;
+    const sem = selSem === 'ALL' ? state.settings.semester : selSem;
+
+    const payload = {
+      id: $('jrn-id').value,
+      class_id: classId,
+      tahun_ajaran: ta,
+      semester: sem,
+      tanggal: $('jrn-date').value,
+      materi: $('jrn-materi').value.trim(),
+      keterangan: $('jrn-keterangan').value.trim()
+    };
+    if (!payload.class_id || !payload.tanggal || !payload.materi) return;
+
+    $('dialog-journal').close();
+    setLoading(true, 'Menyimpan jurnal pembelajaran...');
+    try {
+      const res = await apiPost('saveJournal', { payload });
+      applyServerData(res.data);
+      showToast('Jurnal pembelajaran berhasil disimpan.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  });
 }
 
 function registerPwaServiceWorker() {

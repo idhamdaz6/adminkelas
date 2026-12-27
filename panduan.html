@@ -721,9 +721,10 @@
           <li><a href="#bab-3" class="toc-link">3. Identitas Sekolah, Bobot &amp; KKM</a></li>
           <li><a href="#bab-4" class="toc-link">4. Kelas, Siswa &amp; Import Excel</a></li>
           <li><a href="#bab-5" class="toc-link">5. Input &amp; Rekap Absensi</a></li>
-          <li><a href="#bab-6" class="toc-link">6. Penilaian &amp; Rekap Rapor</a></li>
-          <li><a href="#bab-7" class="toc-link">7. Cetak PDF (A4/F4) &amp; Ekspor Excel</a></li>
-          <li><a href="#bab-8" class="toc-link">8. Solusi Kendala Umum (FAQ)</a></li>
+          <li><a href="#bab-jurnal" class="toc-link">6. Jurnal Pembelajaran Per Kelas</a></li>
+          <li><a href="#bab-6" class="toc-link">7. Penilaian &amp; Rekap Rapor</a></li>
+          <li><a href="#bab-7" class="toc-link">8. Cetak PDF (A4/F4) &amp; Ekspor Excel</a></li>
+          <li><a href="#bab-8" class="toc-link">9. Solusi Kendala Umum (FAQ)</a></li>
         </ul>
       </nav>
     </aside>
@@ -752,7 +753,7 @@
       <section id="bab-1" class="chapter-card">
         <span class="chapter-badge">Bab 1 • Dilakukan Sekali Saja (± 3 Menit)</span>
         <h2>Membuat Database Google Sheets &amp; Deploy Apps Script</h2>
-        <p>Anda tidak perlu membuat nama tab atau kolom secara manual. Script backend akan otomatis membentuk 6 tab database (<code>Settings</code>, <code>Classes</code>, <code>Students</code>, <code>Attendance</code>, <code>Assessments</code>, dan <code>Grades</code>) saat pertama kali dijalankan.</p>
+        <p>Anda tidak perlu membuat nama tab atau kolom secara manual. Script backend akan otomatis membentuk 7 tab database (<code>Settings</code>, <code>Classes</code>, <code>Students</code>, <code>Attendance</code>, <code>Assessments</code>, <code>Grades</code>, dan <code>Journals</code>) saat pertama kali dijalankan.</p>
 
         <h3>Langkah 1.1 — Buat Spreadsheet Baru &amp; Buka Apps Script</h3>
         <ol class="step-list">
@@ -1058,9 +1059,32 @@
         </figure>
       </section>
 
-      <!-- BAB 6: PENILAIAN & REKAP RAPOR -->
-      <section id="bab-6" class="chapter-card">
+      <!-- BAB 6: JURNAL PEMBELAJARAN -->
+      <section id="bab-jurnal" class="chapter-card">
         <span class="chapter-badge">Bab 6</span>
+        <h2>Jurnal Pembelajaran Per Kelas</h2>
+        <p>Menu <strong>Jurnal Pembelajaran</strong> mencatat ringkasan pelaksanaan KBM secara terpisah untuk masing-masing kelas (beda kelas, beda buku jurnal).</p>
+        <ol class="step-list">
+          <li>Pilih <strong>Kelas</strong>, <strong>Tahun Ajaran</strong>, dan <strong>Semester</strong> di bagian atas.</li>
+          <li>Klik <strong>+ Tambah Jurnal</strong>, lalu isi <strong>Tanggal Pertemuan</strong>, <strong>Materi yang Disampaikan / Deskripsi Pembelajaran</strong>, dan <strong>Keterangan Lainnya</strong> (misalnya metode belajar, kendala kelas, atau tugas/PR).</li>
+          <li>Anda dapat mencari catatan jurnal dengan kolom pencarian, mengedit/menghapus catatan, serta langsung mencetak <strong>Jurnal Pembelajaran Guru (PDF A4/F4)</strong> atau <strong>Ekspor Excel (.xlsx)</strong> lengkap dengan Kop Sekolah dan Tanda Tangan NIP.</li>
+        </ol>
+
+        <figure class="shot">
+          <img
+            src="assets/tutorial/09-jurnal-pembelajaran.png"
+            alt="Tampilan Jurnal Pembelajaran Per Kelas menampilkan daftar catatan tanggal, materi pembelajaran, keterangan lainnya, serta tombol Cetak PDF dan Ekspor Excel"
+            width="1920"
+            height="1170"
+            loading="lazy"
+          >
+          <figcaption>Gambar 6.1 — Jurnal Pembelajaran: catatan materi dan keterangan tersimpan terpisah per kelas, siap cetak A4/F4 maupun ekspor Excel.</figcaption>
+        </figure>
+      </section>
+
+      <!-- BAB 7: PENILAIAN & REKAP RAPOR -->
+      <section id="bab-6" class="chapter-card">
+        <span class="chapter-badge">Bab 7</span>
         <h2>Modul Penilaian &amp; Rekap Nilai Rapor</h2>
 
         <h3>6.1 — Empat Komponen Penilaian</h3>
@@ -1105,11 +1129,11 @@
         </figure>
       </section>
 
-      <!-- BAB 7: CETAK & EKSPOR -->
+      <!-- BAB 8: CETAK & EKSPOR -->
       <section id="bab-7" class="chapter-card">
-        <span class="chapter-badge">Bab 7</span>
+        <span class="chapter-badge">Bab 8</span>
         <h2>Cetak Laporan Resmi PDF (A4 / F4 Folio) &amp; Ekspor Excel</h2>
-        <p>Baik pada menu <strong>Rekap Absensi</strong> maupun <strong>Rekap Nilai Rapor</strong>, tersedia fitur cetak dokumen resmi dan unduh file spreadsheet:</p>
+        <p>Baik pada menu <strong>Rekap Absensi</strong>, <strong>Jurnal Pembelajaran</strong>, maupun <strong>Rekap Nilai Rapor</strong>, tersedia fitur cetak dokumen resmi dan unduh file spreadsheet:</p>
         <ol class="step-list">
           <li><strong>Cetak PDF (A4 / F4):</strong> pilih ukuran kertas pada dropdown (<code>A4 Portrait</code>, <code>F4 / Folio Portrait 215×330mm</code>, <code>A4 Landscape</code>, atau <code>F4 Landscape</code>) → klik <strong>Cetak PDF</strong>. Pada jendela Print browser, matikan centang <em>Headers and footers</em> agar alamat URL browser tidak ikut tercetak di tepi kertas.</li>
           <li><strong>Ekspor Excel (<code>.xlsx</code>):</strong> klik <strong>Ekspor Excel (.xlsx)</strong> untuk mengunduh file Excel siap arsip yang sudah dilengkapi <strong>Kop Identitas</strong> di bagian atas, format teks NIS/NISN anti-hilang nol, serta <strong>Blok Tanda Tangan Kepala Sekolah &amp; Guru beserta NIP</strong> di bagian bawah.</li>
@@ -1127,9 +1151,9 @@
         </figure>
       </section>
 
-      <!-- BAB 8: TROUBLESHOOTING FAQ -->
+      <!-- BAB 9: TROUBLESHOOTING FAQ -->
       <section id="bab-8" class="chapter-card" aria-labelledby="faq-heading">
-        <span class="chapter-badge">Bab 8</span>
+        <span class="chapter-badge">Bab 9</span>
         <h2 id="faq-heading">Tanya Jawab &amp; Solusi Kendala Umum (FAQ)</h2>
 
         <div class="faq-group">

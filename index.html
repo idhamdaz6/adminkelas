@@ -119,6 +119,7 @@
           <li><button type="button" class="nav-btn" data-tab="tab-students">Kelas &amp; Siswa</button></li>
           <li><button type="button" class="nav-btn" data-tab="tab-attendance">Input Absensi</button></li>
           <li><button type="button" class="nav-btn" data-tab="tab-att-recap">Rekap Absensi</button></li>
+          <li><button type="button" class="nav-btn" data-tab="tab-journals">Jurnal Pembelajaran</button></li>
           <li><button type="button" class="nav-btn" data-tab="tab-grades">Penilaian</button></li>
           <li><button type="button" class="nav-btn" data-tab="tab-rapor">Rekap Nilai Rapor</button></li>
         </ul>
@@ -570,6 +571,70 @@
             </div>
           </div>
         </section>
+
+        <!-- 7. JURNAL PEMBELAJARAN (PER KELAS) -->
+        <section id="tab-journals" class="tab-panel" hidden>
+          <div class="panel-header">
+            <h1>Jurnal Pembelajaran Per Kelas</h1>
+            <p class="muted">Setiap kelas memiliki jurnal terpisah berisi tanggal pertemuan, materi yang disampaikan, dan keterangan lainnya.</p>
+          </div>
+
+          <div class="card">
+            <search class="toolbar-grid-4">
+              <div class="field">
+                <label for="jrn-class-select">Kelas</label>
+                <select id="jrn-class-select"></select>
+              </div>
+              <div class="field">
+                <label for="jrn-ta-input">Tahun Ajaran</label>
+                <input type="text" id="jrn-ta-input" placeholder="2026/2027">
+              </div>
+              <div class="field">
+                <label for="jrn-sem-select">Semester</label>
+                <select id="jrn-sem-select">
+                  <option value="Ganjil">Ganjil</option>
+                  <option value="Genap">Genap</option>
+                  <option value="ALL">Semua Semester</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="jrn-search">Cari Materi / Keterangan</label>
+                <input type="search" id="jrn-search" placeholder="Ketik kata kunci...">
+              </div>
+            </search>
+
+            <div class="export-bar">
+              <div id="jrn-stats-info" class="hint"></div>
+              <div class="toolbar-group">
+                <label for="jrn-paper-size" class="visually-hidden">Ukuran Kertas Jurnal</label>
+                <select id="jrn-paper-size" class="select-sm">
+                  <option value="a4-p">A4 Portrait</option>
+                  <option value="f4-p">F4 / Folio Portrait</option>
+                  <option value="a4-l">A4 Landscape</option>
+                  <option value="f4-l">F4 / Folio Landscape</option>
+                </select>
+                <button type="button" id="btn-print-journal" class="btn btn-secondary btn-sm">Cetak PDF</button>
+                <button type="button" id="btn-xlsx-journal" class="btn btn-secondary btn-sm">Ekspor Excel (.xlsx)</button>
+                <button type="button" id="btn-add-journal" class="btn btn-primary btn-sm">+ Tambah Jurnal</button>
+              </div>
+            </div>
+
+            <div tabindex="0" role="region" aria-label="Tabel Jurnal Pembelajaran" class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Tanggal</th>
+                    <th>Materi / Deskripsi Pembelajaran</th>
+                    <th>Keterangan Lainnya</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="journals-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -634,6 +699,30 @@
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" data-close-dialog="dialog-session">Batal</button>
         <button type="submit" class="btn btn-primary">Buat Sesi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog Jurnal Pembelajaran -->
+  <dialog id="dialog-journal" class="dialog-wide" closedby="any" aria-labelledby="dlg-journal-title">
+    <form id="form-journal" method="dialog">
+      <h1 id="dlg-journal-title">Tambah Jurnal Pembelajaran</h1>
+      <input type="hidden" id="jrn-id">
+      <div class="field">
+        <label for="jrn-date">Tanggal Pertemuan <span aria-hidden="true">*</span></label>
+        <input type="date" id="jrn-date" autofocus required>
+      </div>
+      <div class="field">
+        <label for="jrn-materi">Materi yang Disampaikan / Deskripsi Pembelajaran <span aria-hidden="true">*</span></label>
+        <textarea id="jrn-materi" rows="4" placeholder="Contoh: Bab 2 Barisan dan Deret Aritmatika — pembahasan rumus suku ke-n dan latihan soal kelompok." required></textarea>
+      </div>
+      <div class="field">
+        <label for="jrn-keterangan">Keterangan Lainnya (Opsional)</label>
+        <textarea id="jrn-keterangan" rows="3" placeholder="Contoh: Metode diskusi kelompok, 2 siswa izin lomba, PR halaman 45 no 1-5."></textarea>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-journal">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Jurnal</button>
       </div>
     </form>
   </dialog>
